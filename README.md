@@ -1,5 +1,11 @@
 # ADS_W11_SPEECH_GABUNGAN
 
+## Anggota Kelompok
+
+1. Dyah Nandya Putri (5003241134)
+2. Nabila Najwa Azzahra (5003241172)
+3. Rizki Okytriyani (5003241200)
+
 Project ini berisi analisis dan klasifikasi suara menggunakan **Free Spoken Digit Dataset (FSDD)**.
 
 Notebook digunakan untuk melakukan pengolahan data audio, ekstraksi fitur, analisis data, dan pengujian beberapa metode klasifikasi. Hasil analisis tersebut kemudian dibuat dalam bentuk dashboard sederhana menggunakan Streamlit agar hasilnya lebih mudah dilihat.
