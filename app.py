@@ -1,10 +1,12 @@
-import streamlit as st
-import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
+import io
+import re
+
 import librosa
 import librosa.display
-import io
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import streamlit as st
 
 
 # ============================================================
@@ -12,233 +14,301 @@ import io
 # ============================================================
 
 st.set_page_config(
-    page_title="Speech Digit Classification",
+    page_title="ADS W11 - Speech Analysis",
     page_icon="🎙️",
-    layout="wide"
+    layout="wide",
 )
 
 
 # ============================================================
-# CONSTANTS
+# PROJECT INFORMATION
 # ============================================================
 
-FMIN = 60
-FMAX = 400
-FRAME_LENGTH = 512
-HOP_LENGTH = 128
-MIN_VOICED = 8
-
-
-DIGITS = list(range(10))
-
-
-# ============================================================
-# DATA FROM NOTEBOOK
-# ============================================================
-
-# Dataset information
-N_RECORDINGS = 3000
+N_AUDIO = 3000
 N_DIGITS = 10
 N_SPEAKERS = 6
 
 SPEAKERS = [
-    "George",
-    "Jackson",
-    "Lucas",
-    "Nicolas",
-    "Theo",
-    "Yweweler"
+    "george",
+    "jackson",
+    "lucas",
+    "nicolas",
+    "theo",
+    "yweweler",
 ]
 
 
-# Model performance obtained from the notebook
-# DTW + 3NN and SVM values are confirmed from the notebook.
-# 1NN and 5NN are left as NaN until the final notebook output
-# is available.
+# ============================================================
+# MODEL RESULTS
+# Hasil agregat dari notebook
+# ============================================================
 
-model_results = pd.DataFrame({
-    "Model": [
-        "DTW + 1NN",
-        "DTW + 3NN",
-        "DTW + 5NN",
-        "SVM RBF"
-    ],
-    "Accuracy": [
-        np.nan,
-        0.7017,
-        np.nan,
-        0.6867
-    ],
-    "Macro F1": [
-        np.nan,
-        0.6947,
-        np.nan,
-        0.6741
-    ]
-})
-
-
-# SVM performance by speaker
-svm_speaker = pd.DataFrame({
-    "Speaker": [
-        "George",
-        "Jackson",
-        "Lucas",
-        "Nicolas",
-        "Theo",
-        "Yweweler"
-    ],
-    "Accuracy": [
-        0.4360,
-        0.9020,
-        0.7340,
-        0.5520,
-        0.8840,
-        0.6160
-    ]
-})
-
-
-# DTW + 3NN accuracy by digit
-dtw_digit_accuracy = pd.DataFrame({
-    "Digit": DIGITS,
-    "Accuracy": [
-        0.580,
-        0.960,
-        0.670,
-        0.720,
-        0.690,
-        0.700,
-        0.557,
-        0.880,
-        0.740,
-        0.563
-    ]
-})
-
-
-# Mean duration by digit
-duration_by_digit = pd.DataFrame({
-    "Digit": DIGITS,
-    "Mean Duration": [
-        0.493,
-        0.414,
-        0.371,
-        0.402,
-        0.416,
-        0.405,
-        0.414,
-        0.425,
-        0.421,
-        0.487
-    ]
-})
-
-
-# Statistical analysis from notebook
-statistical_results = pd.DataFrame({
-    "Variable": [
-        "Durasi",
-        "Median F0",
-        "F0 Minimum",
-        "F0 Maximum",
-        "Perubahan Pitch"
-    ],
-    "F ANOVA": [
-        46.554513,
-        17.599784,
-        23.742735,
-        9.393329,
-        7.635802
-    ],
-    "p ANOVA": [
-        5.266634e-79,
-        1.443162e-28,
-        2.537820e-39,
-        3.633649e-14,
-        3.959945e-11
-    ],
-    "H Kruskal": [
-        380.082782,
-        140.699416,
-        203.581056,
-        83.551438,
-        90.689404
-    ],
-    "p Kruskal": [
-        2.423409e-76,
-        7.398041e-26,
-        5.879068e-39,
-        3.174270e-14,
-        1.183873e-15
-    ],
-    "Eta Squared": [
-        0.122908,
-        0.059629,
-        0.078801,
-        0.032735,
-        0.027059
-    ]
-})
+MODEL_RESULTS = pd.DataFrame(
+    {
+        "Method": [
+            "DTW + 1NN",
+            "DTW + 3NN",
+            "DTW + 5NN",
+            "SVM RBF",
+        ],
+        "Accuracy": [
+            0.6538,
+            0.7728,
+            0.7838,
+            0.6867,
+        ],
+        "Macro F1": [
+            0.6425,
+            0.7627,
+            0.7733,
+            0.6741,
+        ],
+    }
+)
 
 
 # ============================================================
-# FUNCTIONS
+# SVM RESULTS PER SPEAKER
 # ============================================================
+
+SVM_SPEAKER_RESULTS = pd.DataFrame(
+    {
+        "Speaker": [
+            "george",
+            "jackson",
+            "lucas",
+            "nicolas",
+            "theo",
+            "yweweler",
+        ],
+        "Accuracy": [
+            0.4360,
+            0.9020,
+            0.7340,
+            0.5520,
+            0.8840,
+            0.6160,
+        ],
+    }
+)
+
+
+# ============================================================
+# DTW + 5NN ACCURACY PER DIGIT
+# ============================================================
+
+DIGIT_ACCURACY = pd.DataFrame(
+    {
+        "Digit": list(range(10)),
+        "Accuracy": [
+            58.0,
+            96.0,
+            67.0,
+            72.0,
+            69.0,
+            70.0,
+            55.7,
+            88.0,
+            74.0,
+            56.3,
+        ],
+    }
+)
+
+
+# ============================================================
+# DURATION PER DIGIT
+# ============================================================
+
+DIGIT_DURATION = pd.DataFrame(
+    {
+        "Digit": list(range(10)),
+        "Mean Duration": [
+            0.493,
+            0.414,
+            0.371,
+            0.402,
+            0.416,
+            0.405,
+            0.414,
+            0.425,
+            0.421,
+            0.487,
+        ],
+    }
+)
+
+
+# ============================================================
+# STATISTICAL TEST RESULTS
+# ============================================================
+
+ANOVA_RESULTS = pd.DataFrame(
+    {
+        "Variabel": [
+            "Durasi",
+            "Median F0",
+            "F0 Minimum",
+            "F0 Maximum",
+            "Perubahan Pitch",
+        ],
+        "F": [
+            46.554513,
+            17.599784,
+            23.742735,
+            9.393329,
+            7.635802,
+        ],
+        "p_ANOVA": [
+            5.266634e-79,
+            1.443162e-28,
+            2.537820e-39,
+            3.633649e-14,
+            3.959945e-11,
+        ],
+        "H_Kruskal": [
+            380.082782,
+            140.699416,
+            203.581056,
+            83.551438,
+            90.689404,
+        ],
+        "p_Kruskal": [
+            2.423409e-76,
+            7.398041e-26,
+            5.879068e-39,
+            3.174270e-14,
+            1.183873e-15,
+        ],
+        "Eta Squared": [
+            0.122908,
+            0.059629,
+            0.078801,
+            0.032735,
+            0.027059,
+        ],
+    }
+)
+
+
+# ============================================================
+# PITCH PARAMETERS
+# Mengikuti notebook
+# ============================================================
+
+FMIN = 60
+FMAX = 400
+
+FRAME_LENGTH = 512
+HOP_LENGTH = 128
+
+MIN_VOICED = 8
+
+
+# ============================================================
+# HELPER: BEST MODEL
+# ============================================================
+
+best_model_row = MODEL_RESULTS.loc[
+    MODEL_RESULTS["Accuracy"].idxmax()
+]
+
+BEST_MODEL = best_model_row["Method"]
+BEST_ACCURACY = best_model_row["Accuracy"]
+BEST_F1 = best_model_row["Macro F1"]
+
+
+# ============================================================
+# AUDIO FUNCTIONS
+# ============================================================
+
+def load_audio(uploaded_file):
+    """
+    Membaca file audio yang di-upload.
+    """
+
+    audio_bytes = uploaded_file.getvalue()
+
+    y, sr = librosa.load(
+        io.BytesIO(audio_bytes),
+        sr=None,
+        mono=True,
+    )
+
+    return y, sr
+
 
 def preprocess_audio(y):
     """
-    Preprocessing used for audio analysis:
-    1. Remove silence
-    2. Normalize amplitude
+    Preprocessing:
+    1. Silence removal
+    2. Amplitude normalization
     """
 
-    # Remove silence
     y_trimmed, _ = librosa.effects.trim(
         y,
-        top_db=30
+        top_db=30,
     )
 
-    # Amplitude normalization
-    max_value = np.max(np.abs(y_trimmed))
+    max_amp = np.max(
+        np.abs(y_trimmed)
+    )
 
-    if max_value > 0:
-        y_trimmed = y_trimmed / max_value
+    if max_amp > 0:
+        y_trimmed = y_trimmed / max_amp
 
     return y_trimmed
 
 
-def extract_mfcc_delta(y, sr):
+def extract_sequence_features(y, sr):
     """
-    Extract 13 MFCC + 13 Delta MFCC.
-    Total = 26 features per frame.
+    Ekstraksi:
+    - 13 MFCC
+    - 13 Delta MFCC
+
+    Total = 26 fitur per frame.
     """
 
     mfcc = librosa.feature.mfcc(
         y=y,
         sr=sr,
-        n_mfcc=13
+        n_mfcc=13,
+        n_fft=256,
+        hop_length=128,
     )
+
+    n_frames = mfcc.shape[1]
+
+    if n_frames >= 7:
+        width = 7
+
+    elif n_frames >= 5:
+        width = 5
+
+    elif n_frames >= 3:
+        width = 3
+
+    else:
+        raise ValueError(
+            f"Audio terlalu pendek untuk menghitung Delta. "
+            f"Jumlah frame = {n_frames}"
+        )
 
     delta = librosa.feature.delta(
-        mfcc
+        mfcc,
+        width=width,
     )
 
-    sequence = np.vstack([
-        mfcc,
-        delta
-    ])
-
-    return sequence
+    return mfcc, delta
 
 
 def analyze_pitch(y, sr):
     """
-    Pitch extraction using librosa.pyin.
+    Estimasi pitch menggunakan PYIN.
 
-    Parameters follow the notebook:
-    FMIN = 60
-    FMAX = 400
+    Parameter mengikuti notebook:
+    FMIN = 60 Hz
+    FMAX = 400 Hz
     FRAME_LENGTH = 512
     HOP_LENGTH = 128
     """
@@ -249,106 +319,134 @@ def analyze_pitch(y, sr):
             y,
             fmin=FMIN,
             fmax=FMAX,
+            sr=sr,
             frame_length=FRAME_LENGTH,
-            hop_length=HOP_LENGTH
+            hop_length=HOP_LENGTH,
         )
 
-        if f0 is None:
-            return None
-
-        valid_f0 = f0[np.isfinite(f0)]
-
-        if len(valid_f0) < MIN_VOICED:
-            return None
-
-        f0_median = np.median(valid_f0)
-        f0_min = np.min(valid_f0)
-        f0_max = np.max(valid_f0)
-
-        voiced_ratio = np.mean(
-            np.isfinite(f0)
+        valid = (
+            voiced_flag
+            & ~np.isnan(f0)
         )
 
-        # Pitch change in semitones
-        valid_indices = np.where(
-            np.isfinite(f0)
-        )[0]
+        if valid.sum() == 0:
+            return None
 
-        d_st = np.nan
+        f0_valid = f0[valid]
 
-        if len(valid_indices) >= MIN_VOICED:
+        result = {
+            "f0_mean": float(
+                np.mean(f0_valid)
+            ),
 
-            first_values = valid_f0[
-                :min(5, len(valid_f0))
-            ]
+            "f0_median": float(
+                np.median(f0_valid)
+            ),
 
-            last_values = valid_f0[
-                -min(5, len(valid_f0)):
-            ]
+            "f0_min": float(
+                np.min(f0_valid)
+            ),
 
-            first_median = np.median(
-                first_values
+            "f0_max": float(
+                np.max(f0_valid)
+            ),
+
+            "voiced_ratio": float(
+                valid.mean()
+            ),
+
+            "f0": f0,
+
+            "voiced": valid,
+        }
+
+        # Perubahan pitch awal -> akhir
+        if valid.sum() >= MIN_VOICED:
+
+            voiced_values = f0_valid
+
+            start = np.median(
+                voiced_values[:3]
             )
 
-            last_median = np.median(
-                last_values
+            end = np.median(
+                voiced_values[-3:]
             )
 
-            if first_median > 0:
+            if start > 0 and end > 0:
 
-                d_st = (
+                delta_semitone = (
                     12
-                    * np.log2(
-                        last_median /
-                        first_median
-                    )
+                    * np.log2(end / start)
                 )
 
-        return {
-            "f0": f0,
-            "f0_median": f0_median,
-            "f0_min": f0_min,
-            "f0_max": f0_max,
-            "voiced_ratio": voiced_ratio,
-            "d_st": d_st
-        }
+                result["d_st"] = float(
+                    delta_semitone
+                )
+
+        return result
 
     except Exception:
         return None
 
 
-def format_score(value):
+def parse_fsdd_filename(filename):
     """
-    Format model score.
+    Format FSDD:
+    digit_speaker_index.wav
     """
 
-    if pd.isna(value):
-        return "Belum tersedia"
+    match = re.match(
+        r"^([0-9])_([^_]+)_(\d+)\.wav$",
+        filename,
+        re.I,
+    )
 
-    return f"{value * 100:.2f}%"
+    if not match:
+        return None
+
+    return {
+        "digit": int(
+            match.group(1)
+        ),
+
+        "speaker": match.group(2),
+
+        "index": int(
+            match.group(3)
+        ),
+    }
 
 
 # ============================================================
 # SIDEBAR
 # ============================================================
 
-st.sidebar.title("🎙️ Speech Digit")
-
-st.sidebar.markdown(
-    "Dashboard klasifikasi spoken digit "
-    "berdasarkan hasil eksperimen pada notebook."
+st.sidebar.title(
+    "🎙️ ADS W11"
 )
 
-menu = st.sidebar.radio(
+st.sidebar.caption(
+    "Speech Digit Analysis"
+)
+
+page = st.sidebar.radio(
     "Menu",
     [
-        "Overview",
-        "Dataset & Features",
-        "Model Performance",
-        "Duration & Pitch",
-        "Audio Analysis",
-        "Findings"
-    ]
+        "🏠 Overview",
+        "📊 Dataset & Features",
+        "🤖 Model Performance",
+        "📈 Duration & Pitch",
+        "🎧 Audio Analysis",
+        "📝 Findings",
+    ],
+)
+
+st.sidebar.markdown("---")
+
+st.sidebar.info(
+    "Dashboard ini dibuat berdasarkan hasil analisis "
+    "pada notebook ADS_W11_SPEECH_GABUNGAN."
 )
 
 
@@ -356,162 +454,253 @@ menu = st.sidebar.radio(
 # OVERVIEW
 # ============================================================
 
-if menu == "Overview":
+if page == "🏠 Overview":
 
-    st.title("🎙️ Speech Digit Classification")
+    st.title(
+        "🎙️ Speech Digit Analysis"
+    )
 
-    st.markdown(
-        """
-        Dashboard ini digunakan untuk melihat hasil analisis dan
-        klasifikasi **spoken digit** menggunakan dataset
-        **Free Spoken Digit Dataset (FSDD)**.
+    st.subheader(
+        "Free Spoken Digit Dataset (FSDD)"
+    )
 
-        Analisis mencakup preprocessing audio, ekstraksi MFCC,
-        Delta MFCC, klasifikasi menggunakan DTW + kNN,
-        SVM RBF, serta analisis durasi dan pitch.
-        """
+    st.write(
+        "Dashboard ini merupakan ringkasan dari analisis "
+        "klasifikasi spoken digit menggunakan fitur MFCC, "
+        "Delta MFCC, DTW-kNN, SVM RBF, serta analisis "
+        "durasi dan pitch."
     )
 
     st.markdown("---")
 
-    col1, col2, col3, col4 = st.columns(4)
+    c1, c2, c3, c4 = st.columns(4)
 
-    col1.metric(
-        "Jumlah Rekaman",
-        "3,000"
+    c1.metric(
+        "Jumlah Audio",
+        f"{N_AUDIO:,}",
     )
 
-    col2.metric(
+    c2.metric(
         "Jumlah Digit",
-        "10"
+        N_DIGITS,
     )
 
-    col3.metric(
+    c3.metric(
         "Jumlah Speaker",
-        "6"
+        N_SPEAKERS,
     )
 
-    col4.metric(
+    c4.metric(
         "Model Terbaik",
-        "DTW + 3NN"
+        BEST_MODEL,
     )
 
     st.markdown("---")
 
-    st.subheader("Ringkasan Performa")
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-
-        st.metric(
-            "DTW + 3NN Accuracy",
-            "70.17%"
-        )
-
-    with col2:
-
-        st.metric(
-            "DTW + 3NN Macro F1",
-            "69.47%"
-        )
-
-    st.info(
-        "DTW + 3NN memberikan performa terbaik "
-        "berdasarkan hasil eksperimen pada notebook."
+    st.subheader(
+        "Ringkasan Performa Model"
     )
+
+    st.dataframe(
+        MODEL_RESULTS.style.format(
+            {
+                "Accuracy": "{:.2%}",
+                "Macro F1": "{:.2%}",
+            }
+        ),
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    st.markdown("---")
+
+    c1, c2 = st.columns(2)
+
+    with c1:
+
+        st.metric(
+            "Best Accuracy",
+            f"{BEST_ACCURACY:.2%}",
+        )
+
+    with c2:
+
+        st.metric(
+            "Best Macro F1",
+            f"{BEST_F1:.2%}",
+        )
+
+    st.success(
+        f"Berdasarkan hasil evaluasi pada notebook, "
+        f"{BEST_MODEL} memberikan performa tertinggi "
+        f"dengan Accuracy {BEST_ACCURACY:.2%} dan "
+        f"Macro F1 {BEST_F1:.2%}."
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Pipeline Analisis"
+    )
+
+    pipeline = [
+        "Audio FSDD",
+        "Silence removal",
+        "Amplitude normalization",
+        "MFCC + Delta MFCC",
+        "DTW-kNN",
+        "SVM RBF",
+        "Evaluasi LOSO",
+        "Analisis durasi dan pitch",
+    ]
+
+    for i, step in enumerate(
+        pipeline,
+        start=1,
+    ):
+
+        st.write(
+            f"**{i}.** {step}"
+        )
 
 
 # ============================================================
 # DATASET & FEATURES
 # ============================================================
 
-elif menu == "Dataset & Features":
+elif page == "📊 Dataset & Features":
 
-    st.title("📊 Dataset & Features")
-
-    st.subheader("Dataset")
-
-    dataset_info = pd.DataFrame({
-        "Informasi": [
-            "Dataset",
-            "Jumlah Rekaman",
-            "Jumlah Digit",
-            "Jumlah Speaker",
-            "Rekaman per Digit",
-            "Rekaman per Speaker"
-        ],
-        "Nilai": [
-            "Free Spoken Digit Dataset (FSDD)",
-            "3,000",
-            "10",
-            "6",
-            "300",
-            "500"
-        ]
-    })
-
-    st.table(dataset_info)
-
-    st.markdown("---")
-
-    st.subheader("Speaker")
-
-    speaker_df = pd.DataFrame({
-        "Speaker": SPEAKERS
-    })
-
-    st.dataframe(
-        speaker_df,
-        use_container_width=True,
-        hide_index=True
+    st.title(
+        "📊 Dataset & Feature Extraction"
     )
 
-    st.markdown("---")
-
-    st.subheader("Preprocessing")
-
-    st.markdown(
-        """
-        Tahapan preprocessing yang digunakan:
-
-        1. **Silence removal**
-        2. **Amplitude normalization**
-        3. Ekstraksi fitur MFCC
-        4. Ekstraksi Delta MFCC
-        """
+    st.subheader(
+        "Dataset"
     )
 
-    st.markdown("---")
+    c1, c2, c3 = st.columns(3)
 
-    st.subheader("Feature Extraction")
+    c1.metric(
+        "Total Rekaman",
+        "3.000",
+    )
 
-    feature_info = pd.DataFrame({
-        "Feature": [
-            "MFCC",
-            "Delta MFCC",
-            "Total Feature per Frame",
-            "SVM Representation"
-        ],
-        "Description": [
-            "13 MFCC coefficients",
-            "13 Delta MFCC coefficients",
-            "26 features",
-            "Mean + Standard Deviation = 52 features"
-        ]
-    })
+    c2.metric(
+        "Rekaman / Digit",
+        "300",
+    )
 
-    st.table(feature_info)
-
-    st.markdown("---")
-
-    st.subheader("Evaluasi Model")
+    c3.metric(
+        "Rekaman / Speaker",
+        "500",
+    )
 
     st.write(
-        "Model dievaluasi menggunakan skema "
-        "**Leave-One-Speaker-Out (LOSO)** agar performa "
-        "model dapat diuji pada speaker yang tidak digunakan "
-        "dalam proses training."
+        "Dataset menggunakan Free Spoken Digit Dataset (FSDD) "
+        "yang terdiri dari digit 0–9 dan enam speaker."
+    )
+
+    st.markdown(
+        "### Distribusi Digit"
+    )
+
+    digit_count = pd.DataFrame(
+        {
+            "Digit": list(
+                range(10)
+            ),
+
+            "Jumlah": [300] * 10,
+        }
+    )
+
+    st.bar_chart(
+        digit_count.set_index(
+            "Digit"
+        )
+    )
+
+    st.caption(
+        "Setiap digit memiliki 300 rekaman."
+    )
+
+    st.markdown(
+        "### Distribusi Speaker"
+    )
+
+    speaker_count = pd.DataFrame(
+        {
+            "Speaker": SPEAKERS,
+
+            "Jumlah": [500] * 6,
+        }
+    )
+
+    st.bar_chart(
+        speaker_count.set_index(
+            "Speaker"
+        )
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Feature Extraction"
+    )
+
+    f1, f2, f3 = st.columns(3)
+
+    f1.metric(
+        "MFCC",
+        "13",
+    )
+
+    f2.metric(
+        "Delta MFCC",
+        "13",
+    )
+
+    f3.metric(
+        "Total Sequence Features",
+        "26",
+    )
+
+    st.info(
+        "Setiap audio menghasilkan 13 MFCC dan 13 Delta MFCC, "
+        "sehingga terdapat 26 fitur pada setiap frame."
+    )
+
+    st.markdown(
+        "### Fixed-length Feature untuk SVM"
+    )
+
+    c1, c2 = st.columns(2)
+
+    c1.metric(
+        "Mean",
+        "26 fitur",
+    )
+
+    c2.metric(
+        "Standard Deviation",
+        "26 fitur",
+    )
+
+    st.success(
+        "Untuk SVM, 26 fitur per frame diringkas menggunakan "
+        "mean dan standard deviation sehingga menjadi "
+        "52 fitur fixed-length."
+    )
+
+    st.markdown(
+        "### Evaluasi"
+    )
+
+    st.write(
+        "Evaluasi model menggunakan Leave-One-Speaker-Out "
+        "(LOSO). Pada setiap fold, satu speaker digunakan "
+        "sebagai data testing, sedangkan speaker lainnya "
+        "digunakan sebagai data training."
     )
 
 
@@ -519,227 +708,174 @@ elif menu == "Dataset & Features":
 # MODEL PERFORMANCE
 # ============================================================
 
-elif menu == "Model Performance":
+elif page == "🤖 Model Performance":
 
-    st.title("📈 Model Performance")
+    st.title(
+        "🤖 Model Performance"
+    )
 
-    st.subheader("Perbandingan Model")
+    st.subheader(
+        "Perbandingan Model"
+    )
 
-    display_results = model_results.copy()
+    display_df = MODEL_RESULTS.copy()
 
-    display_results["Accuracy"] = display_results[
-        "Accuracy"
-    ].apply(format_score)
+    display_df["Accuracy"] = (
+        display_df["Accuracy"]
+        .map(lambda x: f"{x:.2%}")
+    )
 
-    display_results["Macro F1"] = display_results[
-        "Macro F1"
-    ].apply(format_score)
+    display_df["Macro F1"] = (
+        display_df["Macro F1"]
+        .map(lambda x: f"{x:.2%}")
+    )
 
     st.dataframe(
-        display_results,
+        display_df,
         use_container_width=True,
-        hide_index=True
+        hide_index=True,
     )
 
     st.markdown("---")
 
-    st.subheader("Accuracy Comparison")
-
-    # Only plot available results
-    plot_df = model_results.dropna(
-        subset=["Accuracy"]
+    metric = st.selectbox(
+        "Pilih metrik",
+        [
+            "Accuracy",
+            "Macro F1",
+        ],
     )
 
-    fig, ax = plt.subplots(
-        figsize=(10, 5)
+    chart_df = (
+        MODEL_RESULTS
+        .set_index("Method")[[metric]]
     )
 
-    ax.bar(
-        plot_df["Model"],
-        plot_df["Accuracy"] * 100
+    st.bar_chart(
+        chart_df
     )
-
-    ax.set_ylabel(
-        "Accuracy (%)"
-    )
-
-    ax.set_ylim(
-        0,
-        100
-    )
-
-    ax.set_title(
-        "Model Accuracy Comparison"
-    )
-
-    for i, value in enumerate(
-        plot_df["Accuracy"] * 100
-    ):
-
-        ax.text(
-            i,
-            value + 1,
-            f"{value:.2f}%",
-            ha="center"
-        )
-
-    plt.xticks(
-        rotation=15
-    )
-
-    plt.tight_layout()
-
-    st.pyplot(fig)
-
-    plt.close(fig)
 
     st.markdown("---")
 
-    st.subheader("DTW + 3NN")
-
-    col1, col2 = st.columns(2)
-
-    col1.metric(
-        "Accuracy",
-        "70.17%"
-    )
-
-    col2.metric(
-        "Macro F1",
-        "69.47%"
+    st.subheader(
+        "Model Terbaik"
     )
 
     st.success(
-        "DTW + 3NN merupakan model dengan performa "
-        "terbaik berdasarkan hasil eksperimen."
+        f"{BEST_MODEL} merupakan model dengan "
+        f"Accuracy tertinggi, yaitu "
+        f"{BEST_ACCURACY:.2%}."
+    )
+
+    st.write(
+        f"Macro F1 dari {BEST_MODEL} adalah "
+        f"{BEST_F1:.2%}."
     )
 
     st.markdown("---")
 
-    st.subheader("SVM RBF")
-
-    col1, col2 = st.columns(2)
-
-    col1.metric(
-        "Accuracy",
-        "68.67%"
+    st.subheader(
+        "Perbandingan DTW-kNN"
     )
 
-    col2.metric(
-        "Macro F1",
-        "67.41%"
-    )
-
-    st.markdown("---")
-
-    st.subheader("SVM Accuracy by Speaker")
-
-    fig, ax = plt.subplots(
-        figsize=(10, 5)
-    )
-
-    ax.bar(
-        svm_speaker["Speaker"],
-        svm_speaker["Accuracy"] * 100
-    )
-
-    ax.set_ylabel(
-        "Accuracy (%)"
-    )
-
-    ax.set_ylim(
-        0,
-        100
-    )
-
-    ax.set_title(
-        "SVM RBF Accuracy by Speaker"
-    )
-
-    for i, value in enumerate(
-        svm_speaker["Accuracy"] * 100
-    ):
-
-        ax.text(
-            i,
-            value + 1,
-            f"{value:.1f}%",
-            ha="center"
+    dtw_results = MODEL_RESULTS[
+        MODEL_RESULTS["Method"].str.contains(
+            "DTW"
         )
+    ].copy()
 
-    plt.xticks(
-        rotation=20
+    dtw_display = dtw_results.copy()
+
+    dtw_display["Accuracy"] = (
+        dtw_display["Accuracy"]
+        .map(lambda x: f"{x:.2%}")
     )
 
-    plt.tight_layout()
+    dtw_display["Macro F1"] = (
+        dtw_display["Macro F1"]
+        .map(lambda x: f"{x:.2%}")
+    )
 
-    st.pyplot(fig)
+    st.dataframe(
+        dtw_display,
+        use_container_width=True,
+        hide_index=True,
+    )
 
-    plt.close(fig)
-
-    st.markdown("---")
-
-    st.subheader("Confusion Errors pada SVM")
-
-    confusion_errors = pd.DataFrame({
-        "Actual → Predicted": [
-            "6 → 3",
-            "0 → 2",
-            "4 → 2",
-            "9 → 0"
-        ],
-        "Jumlah Kesalahan": [
-            54,
-            52,
-            45,
-            43
-        ]
-    })
-
-    st.table(
-        confusion_errors
+    st.write(
+        "Dari tiga konfigurasi DTW-kNN yang dibandingkan, "
+        "5NN memberikan hasil paling tinggi."
     )
 
     st.markdown("---")
 
-    st.subheader("Performa per Digit – DTW + 3NN")
-
-    fig, ax = plt.subplots(
-        figsize=(10, 5)
+    st.subheader(
+        "SVM berdasarkan Speaker"
     )
 
-    ax.bar(
-        dtw_digit_accuracy["Digit"].astype(str),
-        dtw_digit_accuracy["Accuracy"] * 100
+    svm_plot = (
+        SVM_SPEAKER_RESULTS
+        .set_index("Speaker")
     )
 
-    ax.set_xlabel(
-        "Digit"
+    st.bar_chart(
+        svm_plot
     )
 
-    ax.set_ylabel(
-        "Accuracy (%)"
+    st.caption(
+        "Nilai menunjukkan Accuracy SVM pada masing-masing "
+        "speaker dalam skema LOSO."
     )
 
-    ax.set_ylim(
-        0,
-        100
+    st.markdown("---")
+
+    st.subheader(
+        "Kesalahan Klasifikasi SVM"
     )
 
-    ax.set_title(
-        "DTW + 3NN Accuracy by Digit"
+    st.write(
+        "Beberapa kesalahan klasifikasi yang cukup sering "
+        "muncul pada hasil notebook:"
     )
 
-    plt.tight_layout()
+    error_data = pd.DataFrame(
+        {
+            "Actual → Predicted": [
+                "6 → 3",
+                "0 → 2",
+                "4 → 2",
+                "9 → 0",
+            ],
 
-    st.pyplot(fig)
+            "Jumlah": [
+                54,
+                52,
+                45,
+                43,
+            ],
+        }
+    )
 
-    plt.close(fig)
+    st.dataframe(
+        error_data,
+        use_container_width=True,
+        hide_index=True,
+    )
 
-    st.info(
-        "Digit 1 dan 7 memiliki akurasi relatif tinggi, "
-        "sedangkan digit 0, 6, dan 9 memiliki performa "
-        "yang relatif lebih rendah."
+    st.markdown("---")
+
+    st.subheader(
+        "Kelas Relatif Mudah dan Sulit"
+    )
+
+    st.write(
+        "Pada hasil SVM, digit 8 memiliki F1-score "
+        "yang relatif tinggi, sekitar 0,8567."
+    )
+
+    st.write(
+        "Sebaliknya, digit 0 memiliki F1-score "
+        "yang lebih rendah, sekitar 0,4870."
     )
 
 
@@ -747,89 +883,120 @@ elif menu == "Model Performance":
 # DURATION & PITCH
 # ============================================================
 
-elif menu == "Duration & Pitch":
+elif page == "📈 Duration & Pitch":
 
-    st.title("🎵 Duration & Pitch")
-
-    st.subheader("Durasi Rata-rata per Digit")
-
-    fig, ax = plt.subplots(
-        figsize=(10, 5)
+    st.title(
+        "📈 Duration, Pitch & Intonation"
     )
 
-    ax.bar(
-        duration_by_digit["Digit"].astype(str),
-        duration_by_digit["Mean Duration"]
+    st.subheader(
+        "Rata-rata Durasi per Digit"
     )
 
-    ax.set_xlabel(
-        "Digit"
+    duration_plot = (
+        DIGIT_DURATION
+        .set_index("Digit")
     )
 
-    ax.set_ylabel(
-        "Mean Duration (seconds)"
+    st.bar_chart(
+        duration_plot
     )
 
-    ax.set_title(
-        "Mean Speech Duration by Digit"
+    st.write(
+        "Digit 0 dan 9 cenderung memiliki durasi "
+        "lebih panjang, sedangkan digit 2 memiliki "
+        "durasi rata-rata paling pendek."
     )
-
-    plt.tight_layout()
-
-    st.pyplot(fig)
-
-    plt.close(fig)
 
     st.markdown("---")
 
-    st.subheader("Hasil Uji Statistik")
+    st.subheader(
+        "Akurasi DTW + 5NN per Digit"
+    )
+
+    accuracy_plot = (
+        DIGIT_ACCURACY
+        .set_index("Digit")
+    )
+
+    st.bar_chart(
+        accuracy_plot
+    )
+
+    st.write(
+        "Digit 1 dan 7 termasuk digit yang relatif "
+        "lebih mudah dikenali, sedangkan digit 6, 9, "
+        "dan 0 memiliki akurasi yang lebih rendah."
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Hasil Uji Statistik"
+    )
+
+    formatted_anova = (
+        ANOVA_RESULTS.copy()
+    )
+
+    formatted_anova["F"] = (
+        formatted_anova["F"]
+        .map(lambda x: f"{x:.3f}")
+    )
+
+    formatted_anova["p_ANOVA"] = (
+        formatted_anova["p_ANOVA"]
+        .map(lambda x: f"{x:.2e}")
+    )
+
+    formatted_anova["H_Kruskal"] = (
+        formatted_anova["H_Kruskal"]
+        .map(lambda x: f"{x:.3f}")
+    )
+
+    formatted_anova["p_Kruskal"] = (
+        formatted_anova["p_Kruskal"]
+        .map(lambda x: f"{x:.2e}")
+    )
+
+    formatted_anova["Eta Squared"] = (
+        formatted_anova["Eta Squared"]
+        .map(lambda x: f"{x:.3f}")
+    )
 
     st.dataframe(
-        statistical_results,
+        formatted_anova,
         use_container_width=True,
-        hide_index=True
-    )
-
-    st.markdown("---")
-
-    st.subheader("Interpretasi")
-
-    st.write(
-        "Durasi menunjukkan perbedaan yang signifikan antar "
-        "kelompok dengan ukuran efek terbesar dibandingkan "
-        "variabel pitch lainnya."
-    )
-
-    st.write(
-        "Nilai eta squared untuk durasi adalah sekitar "
-        "**0.123**, sedangkan ukuran efek variabel pitch "
-        "lebih kecil."
-    )
-
-    st.markdown("---")
-
-    st.subheader("Pitch dan Intonasi")
-
-    col1, col2 = st.columns(2)
-
-    col1.metric(
-        "Rekaman dengan Pitch Reliable",
-        "2,481"
-    )
-
-    col2.metric(
-        "Median Perubahan Pitch",
-        "-1.70 semitone"
-    )
-
-    st.write(
-        "Perubahan pitch dari awal menuju akhir ucapan "
-        "secara umum menunjukkan kecenderungan menurun."
+        hide_index=True,
     )
 
     st.info(
-        "Perbedaan intonasi antar digit signifikan secara "
-        "statistik, tetapi ukuran efeknya relatif kecil."
+        "Durasi memiliki ukuran efek paling besar "
+        "terhadap digit dengan eta squared sekitar "
+        "0,123."
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Intonasi"
+    )
+
+    st.write(
+        "Dari 2.481 rekaman dengan pitch yang dianggap "
+        "cukup andal, median perubahan pitch dari awal "
+        "ke akhir ucapan adalah sekitar −1,70 semitone."
+    )
+
+    st.write(
+        "Nilai negatif menunjukkan bahwa secara umum "
+        "intonasi ucapan cenderung menurun dari awal "
+        "ke akhir."
+    )
+
+    st.write(
+        "Perbedaan perubahan pitch antar digit terdeteksi "
+        "secara statistik, tetapi ukuran efeknya relatif kecil."
     )
 
 
@@ -837,109 +1004,162 @@ elif menu == "Duration & Pitch":
 # AUDIO ANALYSIS
 # ============================================================
 
-elif menu == "Audio Analysis":
+elif page == "🎧 Audio Analysis":
 
-    st.title("🎧 Audio Analysis")
+    st.title(
+        "🎧 Audio Analysis"
+    )
 
     st.write(
-        "Upload file audio untuk melihat waveform, "
-        "MFCC, Delta MFCC, dan pitch menggunakan "
-        "parameter yang digunakan pada analisis notebook."
+        "Upload satu file audio untuk melihat "
+        "preprocessing, waveform, MFCC, Delta MFCC, "
+        "durasi, dan pitch."
     )
 
-    uploaded_file = st.file_uploader(
-        "Upload audio (.wav)",
-        type=["wav"]
+    uploaded = st.file_uploader(
+        "Upload file audio",
+        type=[
+            "wav",
+            "mp3",
+            "flac",
+            "ogg",
+            "m4a",
+        ],
     )
 
-    if uploaded_file is not None:
+    if uploaded is None:
+
+        st.info(
+            "Silakan upload file audio untuk "
+            "memulai analisis."
+        )
+
+    else:
 
         try:
 
-            # Load audio
-            audio_bytes = uploaded_file.read()
+            # ------------------------------------------------
+            # LOAD AUDIO
+            # ------------------------------------------------
 
-            y, sr = librosa.load(
-                io.BytesIO(audio_bytes),
-                sr=None,
-                mono=True
+            y_original, sr = load_audio(
+                uploaded
+            )
+
+            y_processed = preprocess_audio(
+                y_original
+            )
+
+            original_duration = (
+                len(y_original) / sr
+            )
+
+            processed_duration = (
+                len(y_processed) / sr
             )
 
             st.audio(
-                audio_bytes,
-                format="audio/wav"
-            )
-
-            st.markdown("---")
-
-            # ------------------------------------------------
-            # File information
-            # ------------------------------------------------
-
-            st.subheader("Audio Information")
-
-            col1, col2, col3 = st.columns(3)
-
-            duration = (
-                len(y) / sr
-            )
-
-            col1.metric(
-                "Sampling Rate",
-                f"{sr} Hz"
-            )
-
-            col2.metric(
-                "Duration",
-                f"{duration:.2f} s"
-            )
-
-            col3.metric(
-                "Samples",
-                f"{len(y):,}"
+                uploaded
             )
 
             # ------------------------------------------------
-            # Preprocessing
+            # FSDD METADATA
             # ------------------------------------------------
 
-            y_processed = preprocess_audio(
-                y
+            metadata = parse_fsdd_filename(
+                uploaded.name
             )
 
-            st.markdown("---")
+            if metadata:
+
+                st.success(
+                    f"File FSDD terdeteksi: "
+                    f"digit {metadata['digit']}, "
+                    f"speaker {metadata['speaker']}, "
+                    f"index {metadata['index']}."
+                )
+
+                st.caption(
+                    "Informasi digit pada bagian ini berasal "
+                    "dari nama file, bukan hasil prediksi model."
+                )
 
             # ------------------------------------------------
-            # Waveform
+            # AUDIO SUMMARY
             # ------------------------------------------------
 
-            st.subheader("Waveform")
+            c1, c2, c3 = st.columns(3)
 
-            fig, ax = plt.subplots(
-                figsize=(12, 4)
+            c1.metric(
+                "Sample Rate",
+                f"{sr:,} Hz",
+            )
+
+            c2.metric(
+                "Durasi Sebelum",
+                f"{original_duration:.3f} s",
+            )
+
+            c3.metric(
+                "Durasi Setelah",
+                f"{processed_duration:.3f} s",
+            )
+
+            # ------------------------------------------------
+            # WAVEFORM
+            # ------------------------------------------------
+
+            st.markdown(
+                "### 1. Waveform"
+            )
+
+            fig, axes = plt.subplots(
+                2,
+                1,
+                figsize=(12, 6),
+            )
+
+            librosa.display.waveshow(
+                y_original,
+                sr=sr,
+                ax=axes[0],
+            )
+
+            axes[0].set_title(
+                "Sebelum Preprocessing"
+            )
+
+            axes[0].set_xlabel(
+                "Time (s)"
+            )
+
+            axes[0].set_ylabel(
+                "Amplitude"
             )
 
             librosa.display.waveshow(
                 y_processed,
                 sr=sr,
-                ax=ax
+                ax=axes[1],
             )
 
-            ax.set_title(
-                "Preprocessed Waveform"
+            axes[1].set_title(
+                "Setelah Preprocessing"
             )
 
-            ax.set_xlabel(
+            axes[1].set_xlabel(
                 "Time (s)"
             )
 
-            ax.set_ylabel(
+            axes[1].set_ylabel(
                 "Amplitude"
             )
 
             plt.tight_layout()
 
-            st.pyplot(fig)
+            st.pyplot(
+                fig
+            )
 
             plt.close(fig)
 
@@ -947,83 +1167,101 @@ elif menu == "Audio Analysis":
             # MFCC
             # ------------------------------------------------
 
-            st.markdown("---")
-
-            st.subheader(
-                "MFCC & Delta MFCC"
+            st.markdown(
+                "### 2. MFCC"
             )
 
-            sequence = extract_mfcc_delta(
+            mfcc, delta = extract_sequence_features(
                 y_processed,
-                sr
+                sr,
             )
 
-            fig, axes = plt.subplots(
-                2,
-                1,
-                figsize=(12, 8)
+            fig1, ax1 = plt.subplots(
+                figsize=(12, 4)
             )
 
             img1 = librosa.display.specshow(
-                sequence[:13],
+                mfcc,
                 x_axis="time",
                 sr=sr,
-                hop_length=HOP_LENGTH,
-                ax=axes[0]
+                ax=ax1,
             )
 
-            fig.colorbar(
+            fig1.colorbar(
                 img1,
-                ax=axes[0]
+                ax=ax1,
             )
 
-            axes[0].set_title(
+            ax1.set_title(
                 "13 MFCC"
             )
 
+            ax1.set_ylabel(
+                "MFCC coefficient"
+            )
+
+            st.pyplot(
+                fig1
+            )
+
+            plt.close(fig1)
+
+            # ------------------------------------------------
+            # DELTA MFCC
+            # ------------------------------------------------
+
+            st.markdown(
+                "### 3. Delta MFCC"
+            )
+
+            fig2, ax2 = plt.subplots(
+                figsize=(12, 4)
+            )
+
             img2 = librosa.display.specshow(
-                sequence[13:],
+                delta,
                 x_axis="time",
                 sr=sr,
-                hop_length=HOP_LENGTH,
-                ax=axes[1]
+                ax=ax2,
             )
 
-            fig.colorbar(
+            fig2.colorbar(
                 img2,
-                ax=axes[1]
+                ax=ax2,
             )
 
-            axes[1].set_title(
+            ax2.set_title(
                 "13 Delta MFCC"
             )
 
-            plt.tight_layout()
+            ax2.set_ylabel(
+                "Delta coefficient"
+            )
 
-            st.pyplot(fig)
+            st.pyplot(
+                fig2
+            )
 
-            plt.close(fig)
+            plt.close(fig2)
 
             # ------------------------------------------------
-            # Pitch
+            # PITCH
             # ------------------------------------------------
 
-            st.markdown("---")
-
-            st.subheader(
-                "Pitch"
+            st.markdown(
+                "### 4. Pitch"
             )
 
             pitch = analyze_pitch(
                 y_processed,
-                sr
+                sr,
             )
 
             if pitch is None:
 
                 st.warning(
-                    "Pitch tidak dapat diukur dengan cukup "
-                    "baik pada audio ini."
+                    "Pitch tidak dapat diestimasi "
+                    "dengan cukup baik pada audio ini."
                 )
 
             else:
@@ -1032,73 +1270,79 @@ elif menu == "Audio Analysis":
 
                 p1.metric(
                     "Median F0",
-                    f"{pitch['f0_median']:.0f} Hz"
+                    f"{pitch['f0_median']:.0f} Hz",
                 )
 
                 p2.metric(
-                    "F0 Range",
-                    f"{pitch['f0_min']:.0f}–"
-                    f"{pitch['f0_max']:.0f} Hz"
+                    "F0 Minimum",
+                    f"{pitch['f0_min']:.0f} Hz",
                 )
 
                 p3.metric(
-                    "Voiced Ratio",
-                    f"{pitch['voiced_ratio']:.1%}"
+                    "F0 Maximum",
+                    f"{pitch['f0_max']:.0f} Hz",
                 )
 
-                if np.isfinite(
-                    pitch["d_st"]
-                ):
+                st.metric(
+                    "Voiced Ratio",
+                    f"{pitch['voiced_ratio']:.1%}",
+                )
+
+                if "d_st" in pitch:
 
                     d_st = pitch["d_st"]
 
                     if d_st > 1.5:
-                        label = "naik"
+                        direction = "naik"
 
                     elif d_st < -1.5:
-                        label = "turun"
+                        direction = "turun"
 
                     else:
-                        label = "datar"
+                        direction = "relatif datar"
 
                     st.metric(
                         "Perubahan Pitch",
                         f"{d_st:+.2f} semitone",
-                        label
+                        direction,
                     )
+
+                # --------------------------------------------
+                # PITCH PLOT
+                # --------------------------------------------
 
                 times = librosa.times_like(
                     pitch["f0"],
                     sr=sr,
-                    hop_length=HOP_LENGTH
+                    hop_length=HOP_LENGTH,
                 )
 
-                fig, ax = plt.subplots(
+                fig3, ax3 = plt.subplots(
                     figsize=(12, 4)
                 )
 
-                ax.plot(
+                ax3.plot(
                     times,
-                    pitch["f0"]
+                    pitch["f0"],
                 )
 
-                ax.set_title(
-                    "Pitch menggunakan PYIN"
+                ax3.set_title(
+                    "Estimasi Pitch menggunakan PYIN"
                 )
 
-                ax.set_xlabel(
+                ax3.set_xlabel(
                     "Time (s)"
                 )
 
-                ax.set_ylabel(
+                ax3.set_ylabel(
                     "Frequency (Hz)"
                 )
 
-                plt.tight_layout()
+                st.pyplot(
+                    fig3
+                )
 
-                st.pyplot(fig)
-
-                plt.close(fig)
+                plt.close(fig3)
 
         except Exception as e:
 
@@ -1111,39 +1355,62 @@ elif menu == "Audio Analysis":
 # FINDINGS
 # ============================================================
 
-elif menu == "Findings":
+elif page == "📝 Findings":
 
-    st.title("📝 Findings")
+    st.title(
+        "📝 Findings & Conclusion"
+    )
 
     st.subheader(
         "Hasil Utama"
     )
 
     findings = [
+        (
+            f"{BEST_MODEL} memberikan performa tertinggi "
+            f"dengan Accuracy sekitar {BEST_ACCURACY:.2%} "
+            f"dan Macro F1 sekitar {BEST_F1:.2%}."
+        ),
 
-        "DTW + 3NN memberikan performa terbaik "
-        "dengan Accuracy 70,17% dan Macro F1 69,47%.",
+        (
+            "Konfigurasi DTW + 5NN memberikan hasil yang "
+            "lebih tinggi dibandingkan DTW + 1NN dan "
+            "DTW + 3NN pada hasil evaluasi yang digunakan."
+        ),
 
-        "SVM RBF menghasilkan Accuracy 68,67% "
-        "dan Macro F1 67,41%.",
+        (
+            "SVM RBF menghasilkan Accuracy sekitar "
+            "68,67% dan Macro F1 sekitar 67,41%."
+        ),
 
-        "Pada SVM, beberapa digit masih sering "
-        "tertukar, terutama 6→3, 0→2, 4→2, dan 9→0.",
+        (
+            "Pada SVM, beberapa kesalahan klasifikasi "
+            "yang cukup sering muncul adalah 6→3, 0→2, "
+            "4→2, dan 9→0."
+        ),
 
-        "Durasi berbeda secara signifikan antar digit "
-        "dan speaker. Digit 0 dan 9 cenderung lebih "
-        "panjang, sedangkan digit 2 lebih pendek.",
+        (
+            "Digit 0 dan 9 cenderung memiliki durasi "
+            "lebih panjang, sedangkan digit 2 cenderung "
+            "lebih pendek."
+        ),
 
-        "Median perubahan pitch dari awal ke akhir "
-        "ucapan adalah −1,70 semitone sehingga pola "
-        "intonasi secara umum cenderung menurun.",
+        (
+            "Durasi memiliki ukuran efek paling besar "
+            "dibandingkan variabel pitch yang diuji, "
+            "dengan eta squared sekitar 0,123."
+        ),
 
-        "Perbedaan intonasi antar digit signifikan, "
-        "tetapi ukuran efeknya relatif kecil.",
+        (
+            "Dari 2.481 rekaman dengan pitch yang cukup "
+            "andal, median perubahan pitch adalah "
+            "sekitar −1,70 semitone."
+        ),
 
-        "Akurasi DTW + 3NN juga berbeda antar digit "
-        "dan speaker sehingga karakteristik speaker "
-        "masih berpengaruh terhadap hasil klasifikasi."
+        (
+            "Secara umum, pola intonasi dari awal hingga "
+            "akhir ucapan cenderung menurun."
+        ),
     ]
 
     for item in findings:
@@ -1158,18 +1425,41 @@ elif menu == "Findings":
         "Kesimpulan"
     )
 
+    st.success(
+        f"Berdasarkan hasil eksperimen pada notebook, "
+        f"{BEST_MODEL} merupakan konfigurasi dengan "
+        f"performa tertinggi pada skema evaluasi yang digunakan."
+    )
+
     st.write(
-        "Berdasarkan eksperimen pada notebook, "
-        "DTW + 3NN merupakan metode yang memberikan "
-        "hasil terbaik untuk klasifikasi spoken digit "
-        "pada dataset dan skema evaluasi yang digunakan. "
-        "Analisis tambahan menunjukkan bahwa durasi, "
-        "pitch, dan karakteristik speaker ikut berkaitan "
-        "dengan variasi hasil klasifikasi."
+        "Hasil analisis juga menunjukkan bahwa karakteristik "
+        "audio seperti durasi dan pitch memiliki perbedaan "
+        "antar digit. Selain itu, performa model masih "
+        "bervariasi antar speaker sehingga karakteristik "
+        "pembicara tetap menjadi salah satu faktor yang "
+        "perlu diperhatikan."
+    )
+
+    st.markdown("---")
+
+    st.subheader(
+        "Catatan Metodologis"
+    )
+
+    st.write(
+        "Evaluasi klasifikasi menggunakan Leave-One-Speaker-Out "
+        "(LOSO), sehingga model diuji pada speaker yang tidak "
+        "digunakan dalam proses training pada fold tersebut."
+    )
+
+    st.write(
+        "Dashboard ini menampilkan hasil eksperimen yang "
+        "sudah diperoleh pada notebook. Dashboard tidak "
+        "melakukan training ulang DTW pada saat aplikasi "
+        "dibuka karena proses DTW pada seluruh dataset "
+        "cukup berat untuk deployment Streamlit sederhana."
     )
 
     st.caption(
-        "Dashboard ini menampilkan hasil eksperimen "
-        "yang sudah diperoleh di notebook dan menyediakan "
-        "analisis audio interaktif untuk file baru."
+        "ADS W11 — Speech Digit Analysis"
     )
