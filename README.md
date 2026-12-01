@@ -56,38 +56,6 @@ Dari hasil tersebut, **DTW + 3NN** memberikan hasil terbaik dibandingkan SVM RBF
 
 Pada SVM, beberapa digit masih cukup sering tertukar. Kesalahan yang paling banyak terlihat adalah digit 6 yang diprediksi sebagai 3, kemudian digit 0 sebagai 2, digit 4 sebagai 2, dan digit 9 sebagai 0.
 
-## Struktur Repository
-
-```text
-ADS_W11_SPEECH_GABUNGAN/
-├── ADS_W11_SPEECH_GABUNGAN (1).ipynb
-├── app.py
-├── requirements.txt
-└── README.md
-```
-
-## Menjalankan Dashboard
-
-Install library yang diperlukan:
-
-```bash
-pip install -r requirements.txt
-```
-
-Kemudian jalankan:
-
-```bash
-streamlit run app.py
-```
-
-Dashboard akan terbuka melalui alamat lokal yang diberikan oleh Streamlit.
-
-## Catatan
-
-Dashboard digunakan sebagai tampilan ringkas dari hasil analisis pada notebook. Fitur upload audio pada dashboard digunakan untuk melihat karakteristik audio seperti waveform, MFCC, Delta MFCC, durasi, dan pitch.
-
-Model DTW + 3NN tidak dilatih ulang setiap kali dashboard dijalankan. Hasil performa model yang ditampilkan pada dashboard berasal dari hasil evaluasi yang sudah dilakukan pada notebook.
-
 ## Referensi Dataset
 
 Free Spoken Digit Dataset (FSDD):
