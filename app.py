@@ -326,27 +326,28 @@ if uploaded is not None:
 # HEADER
 # =========================
 
-st.markdown("""
-<div class="hero">
+st.markdown(
+    """
+    <div class="hero">
+        <div class="eyebrow">
+            AUDIO INTELLIGENCE · FINAL PROJECT
+        </div>
 
-    <div class="eyebrow">
-        AUDIO INTELLIGENCE · FINAL PROJECT
+        <h1>
+            Understanding Speech,<br>
+            One Digit at a Time.
+        </h1>
+
+        <p>
+            Dashboard interaktif untuk mengeksplorasi pengenalan
+            angka dari suara, membandingkan performa model,
+            dan memahami karakteristik audio melalui MFCC,
+            DTW, pitch, intonasi, serta durasi.
+        </p>
     </div>
-
-    <h1>
-        Understanding Speech,<br>
-        One Digit at a Time.
-    </h1>
-
-    <p>
-        Dashboard interaktif untuk mengeksplorasi pengenalan
-        angka dari suara, membandingkan performa model,
-        dan memahami karakteristik audio melalui MFCC,
-        DTW, pitch, intonasi, serta durasi.
-    </p>
-
-</div>
-""", unsafe_allow_html=True)
+    """,
+    unsafe_allow_html=True
+)
 
 
 # =====================================================
