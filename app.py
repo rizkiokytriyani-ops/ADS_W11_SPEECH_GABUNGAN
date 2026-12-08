@@ -327,7 +327,6 @@ if uploaded is not None:
 # =========================
 
 st.markdown(
-    """
     <div class="hero">
         <div class="eyebrow">
             AUDIO INTELLIGENCE · FINAL PROJECT
@@ -344,8 +343,7 @@ st.markdown(
             dan memahami karakteristik audio melalui MFCC,
             DTW, pitch, intonasi, serta durasi.
         </p>
-    </div>
-    """,
+    </div>,
     unsafe_allow_html=True
 )
 
