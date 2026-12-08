@@ -442,13 +442,6 @@ page = st.sidebar.radio(
     ],
 )
 
-st.sidebar.markdown("---")
-
-st.sidebar.info(
-    "Dashboard ini dibuat berdasarkan hasil analisis "
-    "pada notebook ADS_W11_SPEECH_GABUNGAN."
-)
-
 
 # ============================================================
 # OVERVIEW
