@@ -16,8 +16,6 @@ elif page == "🎧 Audio Analysis":
         "audio seperti preprocessing, waveform, MFCC, "
         "Delta MFCC, durasi, dan pitch."
     )
-
-
 # ============================================================
 # FINDINGS
 # ============================================================
