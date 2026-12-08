@@ -15,7 +15,7 @@ st.set_page_config(
 # CUSTOM DESIGN
 # =========================
 
-st.markdown("
+st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
@@ -153,7 +153,7 @@ html, body, [class*="css"] {
     color:#68e2c4;
 }
 </style>
-"", unsafe_allow_html=True)
+""", unsafe_allow_html=True)
 
 
 # =========================
