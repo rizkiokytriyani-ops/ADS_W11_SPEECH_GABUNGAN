@@ -963,26 +963,6 @@ elif page == "📈 Duration & Pitch":
         "secara statistik, tetapi ukuran efeknya relatif kecil."
     )
 
-# AUDIO ANALYSIS
-# ============================================================
-
-elif page == "🎧 Audio Analysis":
-
-    st.title(
-        "🎧 Audio Analysis"
-    )
-
-    st.write(
-        "Bagian ini digunakan untuk menampilkan analisis "
-        "audio seperti preprocessing, waveform, MFCC, "
-        "Delta MFCC, durasi, dan pitch."
-    )
-
-    st.info(
-        "Fitur input atau upload rekaman audio telah "
-        "dihapus dari halaman ini."
-    )
-
 # FINDINGS
 # ============================================================
 
