@@ -55,7 +55,9 @@ Berdasarkan hasil yang diperoleh pada notebook, performa rata-rata model adalah:
 
 | Model | Accuracy | Macro F1 |
 |---|---:|---:|
+| DTW + 1NN | 65,38% | 64,25% |
 | DTW + 3NN | 70,17% | 69,47% |
+| DTW + 5NN | 78,38% | 77,33% |
 | SVM RBF | 68,67% | 67,41% |
 
 Dari hasil tersebut, **DTW + 3NN** memberikan hasil terbaik dibandingkan SVM RBF pada evaluasi yang dilakukan.
