@@ -414,7 +414,6 @@ page = st.sidebar.radio(
         "📊 Dataset & Features",
         "🤖 Model Performance",
         "📈 Duration & Pitch",
-        "🎧 Audio Analysis",
         "📝 Findings",
     ],
 )
