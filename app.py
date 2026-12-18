@@ -3,6 +3,13 @@ import pandas as pd
 import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
+import librosa
+import librosa.display
+import matplotlib.pyplot as plt
+import io
+import zipfile
+import re
+import random
 
 st.set_page_config(
     page_title="SonicLab | Speech Analytics",
@@ -11,9 +18,9 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# =====================================================
+# =========================================================
 # CUSTOM DESIGN
-# =====================================================
+# =========================================================
 
 st.markdown("""
 <style>
@@ -28,8 +35,13 @@ html, body, [class*="css"] {
     color: #eef2ff;
 }
 
+[data-testid="stSidebar"] {
+    background: #0d1424;
+    border-right: 1px solid #202b43;
+}
+
 [data-testid="stHeader"] {
-    background: rgba(8, 13, 25, 0.9);
+    background: rgba(8,13,25,0.9);
 }
 
 .block-container {
@@ -38,75 +50,10 @@ html, body, [class*="css"] {
     max-width: 1450px;
 }
 
-/* =====================================================
-   SIDEBAR
-   ===================================================== */
-
-[data-testid="stSidebar"] {
-    background: #0d1424;
-    border-right: 1px solid #202b43;
-}
-
-[data-testid="stSidebar"] * {
-    color: #dbe5f5;
-}
-
-[data-testid="stSidebar"] .stMarkdown {
-    color: #dbe5f5;
-}
-
-[data-testid="stSidebar"] label {
-    color: #dbe5f5 !important;
-}
-
-[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
-    color: #91a2bb !important;
-}
-
-[data-testid="stSidebar"] hr {
-    border-color: #27364f;
-}
-
-[data-testid="stSidebar"] [data-testid="stFileUploader"] {
-    background: #111b2d;
-    border: 1px solid #2b4056;
-    border-radius: 12px;
-    padding: 10px;
-}
-
-[data-testid="stSidebar"] [data-testid="stFileUploader"] section {
-    background: transparent;
-    border: none;
-}
-
-[data-testid="stSidebar"] [data-testid="stFileUploader"] button {
-    color: #f4f7ff !important;
-    background: #1a3040;
-    border: 1px solid #3a536d;
-    border-radius: 8px;
-}
-
-[data-testid="stSidebar"] [data-testid="stRadio"] label {
-    color: #dbe5f5 !important;
-}
-
-/* =====================================================
-   HERO
-   ===================================================== */
-
 .hero {
     background:
-        radial-gradient(
-            circle at 85% 20%,
-            rgba(48,211,180,.22),
-            transparent 28%
-        ),
-        linear-gradient(
-            120deg,
-            #17233c 0%,
-            #101a2e 55%,
-            #132b36 100%
-        );
+        radial-gradient(circle at 85% 20%, rgba(48,211,180,.22), transparent 28%),
+        linear-gradient(120deg,#17233c 0%,#101a2e 55%,#132b36 100%);
     border: 1px solid #2b4056;
     border-radius: 24px;
     padding: 30px 34px;
@@ -114,516 +61,385 @@ html, body, [class*="css"] {
 }
 
 .eyebrow {
-    color: #64e4c5;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    font-size: 11px;
-    font-weight: 700;
+    color:#64e4c5;
+    text-transform:uppercase;
+    letter-spacing:2px;
+    font-size:11px;
+    font-weight:700;
 }
 
 .hero h1 {
-    font-family: 'Space Grotesk';
-    font-size: 38px;
-    line-height: 1.1;
-    margin: 8px 0 10px;
-    color: #f7faff;
+    font-family:'Space Grotesk';
+    font-size:38px;
+    line-height:1.1;
+    margin:8px 0 10px;
+    color:#f7faff;
 }
 
 .hero p {
-    color: #b6c4d8;
-    font-size: 15px;
-    max-width: 760px;
-    line-height: 1.7;
+    color:#b6c4d8;
+    font-size:15px;
+    max-width:760px;
 }
 
-/* =====================================================
-   SECTION
-   ===================================================== */
-
 .section-title {
-    font-family: 'Space Grotesk';
-    font-size: 23px;
-    font-weight: 700;
-    color: #f4f7ff;
-    margin: 18px 0 4px;
+    font-family:'Space Grotesk';
+    font-size:23px;
+    font-weight:700;
+    color:#f4f7ff;
+    margin:18px 0 4px;
 }
 
 .section-sub {
-    color: #91a2bb;
-    font-size: 13px;
-    margin-bottom: 16px;
+    color:#91a2bb;
+    font-size:13px;
+    margin-bottom:16px;
 }
 
-/* =====================================================
-   METRIC
-   ===================================================== */
-
 .metric {
-    background: linear-gradient(
-        145deg,
-        #141f33,
-        #101827
-    );
-    border: 1px solid #27364f;
-    border-radius: 17px;
-    padding: 17px 19px;
-    min-height: 112px;
+    background:linear-gradient(145deg,#141f33,#101827);
+    border:1px solid #27364f;
+    border-radius:17px;
+    padding:17px 19px;
+    min-height:112px;
 }
 
 .metric-label {
-    color: #9aabc3;
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
+    color:#9aabc3;
+    font-size:12px;
+    font-weight:600;
+    text-transform:uppercase;
 }
 
 .metric-value {
-    color: #f5f8ff;
-    font-family: 'Space Grotesk';
-    font-size: 29px;
-    font-weight: 700;
-    margin-top: 7px;
+    color:#f5f8ff;
+    font-family:'Space Grotesk';
+    font-size:29px;
+    font-weight:700;
+    margin-top:7px;
 }
 
 .metric-note {
-    color: #65d9bd;
-    font-size: 11px;
+    color:#65d9bd;
+    font-size:11px;
 }
-
-/* =====================================================
-   PANEL
-   ===================================================== */
 
 .panel {
-    background: #101929;
-    border: 1px solid #24334b;
-    border-radius: 18px;
-    padding: 18px 20px;
+    background:#101929;
+    border:1px solid #24334b;
+    border-radius:18px;
+    padding:18px 20px;
 }
 
-/* =====================================================
-   INSIGHT
-   ===================================================== */
-
 .insight {
-    background: linear-gradient(
-        120deg,
-        rgba(41,193,164,.12),
-        rgba(69,130,230,.08)
-    );
-    border: 1px solid rgba(91,218,190,.3);
-    border-radius: 15px;
-    padding: 16px 18px;
-    color: #d7e9ed;
-    line-height: 1.6;
+    background:linear-gradient(120deg,rgba(41,193,164,.12),rgba(69,130,230,.08));
+    border:1px solid rgba(91,218,190,.3);
+    border-radius:15px;
+    padding:16px 18px;
+    color:#d7e9ed;
 }
 
 .small-muted {
-    color: #91a2bb;
-    font-size: 12px;
+    color:#91a2bb;
+    font-size:12px;
 }
 
-/* =====================================================
-   TABS
-   ===================================================== */
-
 .stTabs [data-baseweb="tab-list"] {
-    gap: 8px;
+    gap:8px;
 }
 
 .stTabs [data-baseweb="tab"] {
-    background: #111b2d;
-    border-radius: 10px 10px 0 0;
-    padding: 10px 18px;
-    color: #aab8ce;
+    background:#111b2d;
+    border-radius:10px 10px 0 0;
+    padding:10px 18px;
+    color:#aab8ce;
 }
 
 .stTabs [aria-selected="true"] {
-    background: #1a3040;
-    color: #68e2c4;
+    background:#1a3040;
+    color:#68e2c4;
 }
 
-/* =====================================================
-   STREAMLIT METRIC
-   ===================================================== */
-
-div[data-testid="stMetric"] {
-    background: #101929;
-    border: 1px solid #27364f;
-    border-radius: 15px;
-    padding: 12px;
+div[data-testid="stAudio"] {
+    margin-top:10px;
 }
-
-/* =====================================================
-   DATAFRAME
-   ===================================================== */
-
-[data-testid="stDataFrame"] {
-    border: 1px solid #27364f;
-    border-radius: 12px;
-}
-
-/* =====================================================
-   BUTTON
-   ===================================================== */
 
 .stDownloadButton button {
-    background: #1a3040;
-    color: #eaf7f4;
-    border: 1px solid #3a536d;
-    border-radius: 10px;
+    width:100%;
 }
 
-.stDownloadButton button:hover {
-    background: #234456;
-    border-color: #58d9bd;
-}
-
-/* =====================================================
-   SELECTBOX & MULTISELECT
-   ===================================================== */
-
-div[data-baseweb="select"] > div {
-    background: #111b2d;
-    border-color: #2b4056;
-}
-
-/* =====================================================
-   FOOTER
-   ===================================================== */
-
-.footer {
-    text-align: center;
-    color: #72839d;
-    font-size: 12px;
-    padding: 10px 0 0;
-}
 </style>
 """, unsafe_allow_html=True)
 
-# =====================================================
+# =========================================================
 # COLOR & CHART SETTINGS
-# =====================================================
-
-PLOT = dict(
-    paper_bgcolor="rgba(0,0,0,0)",
-    plot_bgcolor="rgba(0,0,0,0)",
-    font=dict(
-        color="#dbe5f5",
-        family="DM Sans"
-    ),
-    margin=dict(
-        l=20,
-        r=20,
-        t=45,
-        b=20
-    ),
-    xaxis=dict(
-        gridcolor="#26344b"
-    ),
-    yaxis=dict(
-        gridcolor="#26344b"
-    )
-)
+# =========================================================
 
 TEAL = "#58d9bd"
 BLUE = "#6c9eff"
 PURPLE = "#a78bfa"
 ORANGE = "#ffb86b"
 
-# =====================================================
+PLOT = dict(
+    paper_bgcolor="rgba(0,0,0,0)",
+    plot_bgcolor="rgba(0,0,0,0)",
+    font=dict(color="#dbe5f5", family="DM Sans"),
+    margin=dict(l=20,r=20,t=45,b=20),
+    xaxis=dict(gridcolor="#26344b"),
+    yaxis=dict(gridcolor="#26344b")
+)
+
+# =========================================================
 # MODEL RESULTS
-# =====================================================
+# =========================================================
 
 model_df = pd.DataFrame([
     ["DTW + 1NN", 0.641000, 0.631452],
     ["DTW + 3NN", 0.789667, 0.781894],
     ["DTW + 5NN", 0.804000, 0.794890],
     ["SVM RBF", 0.686333, 0.673789]
-], columns=[
-    "Metode",
-    "Accuracy",
-    "Macro F1"
-])
+], columns=["Metode","Accuracy","Macro F1"])
 
-model_df["Rata-rata"] = model_df[
-    ["Accuracy", "Macro F1"]
-].mean(axis=1)
-
-# =====================================================
-# SVM CLASSIFICATION REPORT
-# =====================================================
+model_df["Rata-rata"] = model_df[["Accuracy","Macro F1"]].mean(axis=1)
 
 svm_class = pd.DataFrame({
     "Digit": list(range(10)),
-    "Precision": [
-        .6070, .6647, .5746, .5729, .9227,
-        .6667, .5993, .7624, .8776, .7677
-    ],
-    "Recall": [
-        .4067, .7600, .8733, .7333, .7167,
-        .6867, .5733, .7700, .8367, .5067
-    ],
-    "F1-score": [
-        .4870, .7092, .6931, .6433, .8068,
-        .6765, .5860, .7662, .8567, .6104
-    ],
-    "Support": [300] * 10
+    "Precision":[.6070,.6647,.5746,.5729,.9227,.6667,.5993,.7624,.8776,.7677],
+    "Recall":[.4067,.7600,.8733,.7333,.7167,.6867,.5733,.7700,.8367,.5067],
+    "F1-score":[.4870,.7092,.6931,.6433,.8068,.6765,.5860,.7662,.8567,.6104],
+    "Support":[300]*10
 })
-
-# =====================================================
-# SVM PERFORMANCE PER SPEAKER
-# =====================================================
 
 speaker_svm = pd.DataFrame({
-    "Speaker": [
-        "George",
-        "Jackson",
-        "Lucas",
-        "Nicolas",
-        "Theo",
-        "Yweweler"
-    ],
-    "Accuracy": [
-        .436,
-        .766,
-        .674,
-        .588,
-        .884,
-        .770
-    ],
-    "Macro F1": [
-        .387996,
-        .758197,
-        .673256,
-        .582195,
-        .884632,
-        .756458
-    ]
+    "Speaker":["George","Jackson","Lucas","Nicolas","Theo","Yweweler"],
+    "Accuracy":[.436,.766,.674,.588,.884,.770],
+    "Macro F1":[.387996,.758197,.673256,.582195,.884632,.756458]
 })
-
-# =====================================================
-# DTW PERFORMANCE PER SPEAKER
-# =====================================================
 
 speaker_dtw = pd.DataFrame({
-    "Speaker": [
-        "George",
-        "Jackson",
-        "Lucas",
-        "Nicolas",
-        "Theo",
-        "Yweweler"
-    ],
-    "DTW + 1NN": [
-        .536,
-        .830,
-        .506,
-        .414,
-        .840,
-        .720
-    ],
-    "DTW + 3NN": [
-        .654,
-        .870,
-        .912,
-        .564,
-        .888,
-        .850
-    ],
-    "DTW + 5NN": [
-        .622,
-        .870,
-        .940,
-        .634,
-        .922,
-        .836
-    ]
+    "Speaker":["George","Jackson","Lucas","Nicolas","Theo","Yweweler"],
+    "DTW + 1NN":[.536,.830,.506,.414,.840,.720],
+    "DTW + 3NN":[.654,.870,.912,.564,.888,.850],
+    "DTW + 5NN":[.622,.870,.940,.634,.922,.836]
 })
 
-# =====================================================
-# MOST FREQUENT SVM CONFUSIONS
-# =====================================================
-
 confusions = pd.DataFrame([
-    [6, 3, 54],
-    [0, 2, 52],
-    [4, 2, 45],
-    [9, 0, 43],
-    [7, 2, 40],
-    [8, 6, 39],
-    [6, 7, 34],
-    [9, 1, 34],
-    [0, 1, 34],
-    [9, 3, 31]
-], columns=[
-    "Digit asli",
-    "Diprediksi sebagai",
-    "Jumlah"
-])
+    [6,3,54],
+    [0,2,52],
+    [4,2,45],
+    [9,0,43],
+    [7,2,40],
+    [8,6,39],
+    [6,7,34],
+    [9,1,34],
+    [0,1,34],
+    [9,3,31]
+], columns=["Digit asli","Diprediksi sebagai","Jumlah"])
 
-# =====================================================
+# =========================================================
 # HELPER FUNCTIONS
-# =====================================================
+# =========================================================
 
 def metric_card(label, value, note=""):
-    st.markdown(
-        f"""
-        <div class="metric">
-            <div class="metric-label">{label}</div>
-            <div class="metric-value">{value}</div>
-            <div class="metric-note">{note}</div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
+    st.markdown(f"""
+    <div class="metric">
+        <div class="metric-label">{label}</div>
+        <div class="metric-value">{value}</div>
+        <div class="metric-note">{note}</div>
+    </div>
+    """, unsafe_allow_html=True)
 
 def heading(title, subtitle):
     st.markdown(
-        f"""
-        <div class="section-title">{title}</div>
-        <div class="section-sub">{subtitle}</div>
-        """,
+        f'<div class="section-title">{title}</div>'
+        f'<div class="section-sub">{subtitle}</div>',
         unsafe_allow_html=True
     )
 
-
 def chart_style(fig, height=350):
-    fig.update_layout(
-        **PLOT,
-        height=height
-    )
+    fig.update_layout(**PLOT, height=height)
     return fig
 
-# =====================================================
-# SIDEBAR
-# =====================================================
-
-st.sidebar.markdown(
+def parse_filename(filename):
     """
-    <div style="
-        font-family:'Space Grotesk';
-        font-size:24px;
-        font-weight:700;
-        color:#f4f7ff;
-        margin-bottom:2px;
-    ">
-        🎙️ SONICLAB
-    </div>
-    """,
-    unsafe_allow_html=True
-)
+    Membaca metadata FSDD.
+    Contoh:
+    0_george_0.wav
+    """
+    name = filename.lower().split("/")[-1]
 
-st.sidebar.caption(
-    "Speech Analytics Dashboard"
-)
+    match = re.match(r"([0-9])_([^_]+)_([0-9]+)\.wav$", name)
 
-st.sidebar.markdown("### 🧭 Navigasi")
+    if match:
+        digit = int(match.group(1))
+        speaker = match.group(2).capitalize()
+        recording = int(match.group(3))
+        return digit, speaker, recording
+
+    return None, "Unknown", None
+
+def load_audio_bytes(audio_bytes, sr=8000):
+    y, sr = librosa.load(io.BytesIO(audio_bytes), sr=sr, mono=True)
+    return y, sr
+
+def calculate_audio_features(audio_bytes):
+    y, sr = load_audio_bytes(audio_bytes)
+
+    duration = len(y) / sr
+
+    try:
+        f0 = librosa.yin(
+            y,
+            fmin=60,
+            fmax=400,
+            sr=sr
+        )
+
+        f0 = f0[np.isfinite(f0)]
+
+        if len(f0) > 0:
+            pitch_median = float(np.median(f0))
+        else:
+            pitch_median = np.nan
+
+    except Exception:
+        pitch_median = np.nan
+
+    return y, sr, duration, pitch_median
+
+def create_waveform(y, sr):
+    fig, ax = plt.subplots(figsize=(11,3))
+    librosa.display.waveshow(
+        y,
+        sr=sr,
+        ax=ax,
+        color=TEAL
+    )
+    ax.set_xlabel("Waktu (detik)")
+    ax.set_ylabel("Amplitude")
+    ax.set_title("Waveform")
+    ax.grid(alpha=0.15)
+    fig.tight_layout()
+    return fig
+
+def create_mfcc(y, sr):
+    mfcc = librosa.feature.mfcc(
+        y=y,
+        sr=sr,
+        n_mfcc=13
+    )
+
+    fig, ax = plt.subplots(figsize=(11,4))
+    img = librosa.display.specshow(
+        mfcc,
+        x_axis="time",
+        ax=ax
+    )
+    ax.set_title("MFCC — 13 Koefisien")
+    ax.set_ylabel("MFCC")
+    ax.set_xlabel("Waktu (detik)")
+    fig.colorbar(img, ax=ax)
+    fig.tight_layout()
+    return fig
+
+# =========================================================
+# SIDEBAR
+# =========================================================
+
+st.sidebar.markdown("## 🎙️ SONICLAB")
+st.sidebar.caption("Speech Analytics Dashboard")
 
 page = st.sidebar.radio(
-    "Pilih halaman",
+    "NAVIGASI",
     [
         "Overview",
         "Performa Model",
         "Karakteristik Suara",
-        "Eksplorasi Data"
-    ],
-    label_visibility="collapsed"
+        "Eksplorasi Audio"
+    ]
 )
 
 st.sidebar.divider()
 
-st.sidebar.markdown("### 📊 Dataset")
-
-st.sidebar.markdown(
-    """
-    <div style="
-        background:#111b2d;
-        border:1px solid #27364f;
-        border-radius:12px;
-        padding:13px;
-        margin:8px 0 16px 0;
-    ">
-        <div style="
-            color:#f4f7ff;
-            font-weight:600;
-            font-size:13px;
-        ">
-            Free Spoken Digit Dataset
-        </div>
-        <div style="
-            color:#91a2bb;
-            font-size:12px;
-            margin-top:5px;
-        ">
-            3.000 audio · 10 digit · 6 speaker
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True
-)
-
-st.sidebar.markdown("### 📂 Data Explorer")
-
-st.sidebar.caption(
-    "Upload hasil analisis dari Google Colab."
-)
-
-uploaded = st.sidebar.file_uploader(
-    "Pilih file CSV",
-    type=["csv"]
-)
+st.sidebar.markdown("**Dataset**")
+st.sidebar.markdown("Free Spoken Digit Dataset")
+st.sidebar.markdown("3.000 audio · 10 digit · 6 speaker")
 
 st.sidebar.divider()
 
-st.sidebar.caption(
-    "Google Colab — ADS W11 Speech"
+st.sidebar.markdown("### 📂 Upload Dataset")
+
+uploaded_audio = st.sidebar.file_uploader(
+    "Upload WAV atau ZIP",
+    type=["wav","zip"],
+    help="Upload satu file WAV atau ZIP berisi dataset FSDD."
 )
 
-# =====================================================
-# OPTIONAL CSV UPLOAD
-# =====================================================
+uploaded_csv = st.sidebar.file_uploader(
+    "Opsional: Upload CSV",
+    type=["csv"],
+    help="CSV digunakan hanya untuk hasil analisis tambahan."
+)
 
-data = None
+# =========================================================
+# LOAD AUDIO DATA
+# =========================================================
 
-if uploaded is not None:
+audio_files = {}
+
+if uploaded_audio is not None:
+
+    if uploaded_audio.name.lower().endswith(".wav"):
+        audio_files[uploaded_audio.name] = uploaded_audio.getvalue()
+
+    elif uploaded_audio.name.lower().endswith(".zip"):
+
+        try:
+            with zipfile.ZipFile(uploaded_audio) as z:
+                for file_name in z.namelist():
+                    if file_name.lower().endswith(".wav"):
+                        audio_files[file_name] = z.read(file_name)
+
+        except Exception as e:
+            st.sidebar.error(f"Gagal membaca ZIP: {e}")
+
+# =========================================================
+# CSV OPTIONAL
+# =========================================================
+
+csv_data = None
+
+if uploaded_csv is not None:
     try:
-        data = pd.read_csv(uploaded)
-        st.sidebar.success("CSV berhasil dimuat.")
+        csv_data = pd.read_csv(uploaded_csv)
     except Exception as e:
-        st.sidebar.error(
-            f"CSV error: {e}"
-        )
+        st.sidebar.error(f"CSV error: {e}")
 
-# =====================================================
+# =========================================================
 # HEADER
-# =====================================================
+# =========================================================
 
-st.markdown(
-    """
-    <div class="hero">
-        <div class="eyebrow">
-            AUDIO INTELLIGENCE · FINAL PROJECT
-        </div>
-        <h1>
-            Understanding Speech,<br>
-            One Digit at a Time.
-        </h1>
-        <p>
-            Dashboard interaktif untuk mengeksplorasi pengenalan
-            angka dari suara, membandingkan performa model,
-            dan memahami karakteristik audio melalui MFCC,
-            DTW, pitch, intonasi, serta durasi.
-        </p>
+st.markdown("""
+<div class="hero">
+    <div class="eyebrow">
+        AUDIO INTELLIGENCE · FINAL PROJECT
     </div>
-    """,
-    unsafe_allow_html=True
-)
+    <h1>
+        Understanding Speech,<br>
+        One Digit at a Time.
+    </h1>
+    <p>
+        Dashboard interaktif untuk mengeksplorasi pengenalan
+        angka dari suara, membandingkan performa model,
+        dan memahami karakteristik audio melalui MFCC,
+        DTW, pitch, intonasi, serta durasi.
+    </p>
+</div>
+""", unsafe_allow_html=True)
 
-# =====================================================
+# =========================================================
 # PAGE 1 — OVERVIEW
-# =====================================================
+# =========================================================
 
 if page == "Overview":
 
@@ -632,13 +448,13 @@ if page == "Overview":
         "Ringkasan dataset dan hasil eksperimen."
     )
 
-    c1, c2, c3, c4 = st.columns(4)
+    c1,c2,c3,c4 = st.columns(4)
 
     with c1:
         metric_card(
             "Total Rekaman",
             "3.000",
-            "Audio recordings"
+            "Free Spoken Digit Dataset"
         )
 
     with c2:
@@ -652,7 +468,7 @@ if page == "Overview":
         metric_card(
             "Jumlah Speaker",
             "6",
-            "500 rekaman per speaker"
+            "George hingga Yweweler"
         )
 
     with c4:
@@ -664,7 +480,7 @@ if page == "Overview":
 
     st.write("")
 
-    left, right = st.columns([1.25, 1])
+    left,right = st.columns([1.25,1])
 
     with left:
         heading(
@@ -674,10 +490,7 @@ if page == "Overview":
 
         mlong = model_df.melt(
             id_vars="Metode",
-            value_vars=[
-                "Accuracy",
-                "Macro F1"
-            ],
+            value_vars=["Accuracy","Macro F1"],
             var_name="Metrik",
             value_name="Skor"
         )
@@ -688,39 +501,34 @@ if page == "Overview":
             y="Skor",
             color="Metrik",
             barmode="group",
-            color_discrete_sequence=[
-                TEAL,
-                BLUE
-            ],
+            color_discrete_sequence=[TEAL,BLUE],
             text_auto=".1%"
         )
 
         fig.update_yaxes(
-            range=[0, 1],
+            range=[0,1],
             tickformat=".0%"
         )
 
         st.plotly_chart(
-            chart_style(fig, 370),
+            chart_style(fig,370),
             use_container_width=True
         )
 
     with right:
         heading(
             "Dataset Composition",
-            "Distribusi dataset."
+            "Distribusi rekaman audio."
         )
 
         fig = go.Figure()
 
         fig.add_trace(
             go.Pie(
-                labels=["Digit 0–9"],
+                labels=["Dataset FSDD"],
                 values=[3000],
                 hole=.72,
-                marker=dict(
-                    colors=[TEAL]
-                ),
+                marker=dict(colors=[TEAL]),
                 textinfo="none",
                 showlegend=False
             )
@@ -738,7 +546,7 @@ if page == "Overview":
         )
 
         st.plotly_chart(
-            chart_style(fig, 280),
+            chart_style(fig,280),
             use_container_width=True
         )
 
@@ -751,50 +559,39 @@ if page == "Overview":
         "Temuan utama dari eksperimen."
     )
 
-    a, b, c = st.columns(3)
+    a,b,c = st.columns(3)
 
     with a:
-        st.markdown(
-            """
-            <div class="insight">
-                <b>01 · Model</b><br><br>
-                DTW + 5NN menghasilkan performa
-                tertinggi dengan Accuracy 80,40%
-                dan Macro F1 79,49%.
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        st.markdown("""
+        <div class="insight">
+        <b>01 · Model</b><br><br>
+        DTW + 5NN menghasilkan performa tertinggi
+        dengan Accuracy 80,40% dan Macro F1 79,49%.
+        </div>
+        """, unsafe_allow_html=True)
 
     with b:
-        st.markdown(
-            """
-            <div class="insight">
-                <b>02 · Pitch</b><br><br>
-                Pitch dapat diukur secara andal
-                pada 2.481 rekaman atau 82,7%
-                dari keseluruhan audio.
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        st.markdown("""
+        <div class="insight">
+        <b>02 · Pitch</b><br><br>
+        Pitch dapat diukur secara andal pada 2.481
+        rekaman atau sekitar 82,7% dari keseluruhan audio.
+        </div>
+        """, unsafe_allow_html=True)
 
     with c:
-        st.markdown(
-            """
-            <div class="insight">
-                <b>03 · Voice</b><br><br>
-                Karakteristik suara dapat bervariasi
-                berdasarkan speaker dan karakteristik
-                pengucapan.
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        st.markdown("""
+        <div class="insight">
+        <b>03 · Speech</b><br><br>
+        Karakteristik suara dapat berbeda antar speaker,
+        sehingga variasi pembicara menjadi salah satu
+        faktor penting dalam pengenalan digit.
+        </div>
+        """, unsafe_allow_html=True)
 
-# =====================================================
+# =========================================================
 # PAGE 2 — MODEL PERFORMANCE
-# =====================================================
+# =========================================================
 
 elif page == "Performa Model":
 
@@ -808,7 +605,7 @@ elif page == "Performa Model":
         ascending=False
     ).iloc[0]
 
-    c1, c2, c3 = st.columns(3)
+    c1,c2,c3 = st.columns(3)
 
     with c1:
         metric_card(
@@ -833,7 +630,7 @@ elif page == "Performa Model":
 
     st.write("")
 
-    left, right = st.columns([1.2, 1])
+    left,right = st.columns([1.2,1])
 
     with left:
         heading(
@@ -843,10 +640,7 @@ elif page == "Performa Model":
 
         long = model_df.melt(
             id_vars="Metode",
-            value_vars=[
-                "Accuracy",
-                "Macro F1"
-            ],
+            value_vars=["Accuracy","Macro F1"],
             var_name="Metrik",
             value_name="Skor"
         )
@@ -857,27 +651,24 @@ elif page == "Performa Model":
             y="Skor",
             color="Metrik",
             barmode="group",
-            color_discrete_sequence=[
-                TEAL,
-                BLUE
-            ],
+            color_discrete_sequence=[TEAL,BLUE],
             text_auto=".1%"
         )
 
         fig.update_yaxes(
-            range=[0, 1],
+            range=[0,1],
             tickformat=".0%"
         )
 
         st.plotly_chart(
-            chart_style(fig, 390),
+            chart_style(fig,390),
             use_container_width=True
         )
 
     with right:
         heading(
             "Model Ranking",
-            "Ranking berdasarkan rata-rata dua metrik."
+            "Ranking berdasarkan rata-rata Accuracy dan Macro F1."
         )
 
         rank = model_df.sort_values(
@@ -892,14 +683,11 @@ elif page == "Performa Model":
             orientation="h",
             text="Rata-rata",
             color="Rata-rata",
-            color_continuous_scale=[
-                "#34506b",
-                TEAL
-            ]
+            color_continuous_scale=["#34506b",TEAL]
         )
 
         fig.update_xaxes(
-            range=[0, 1],
+            range=[0,1],
             tickformat=".0%"
         )
 
@@ -909,13 +697,13 @@ elif page == "Performa Model":
         )
 
         st.plotly_chart(
-            chart_style(fig, 390),
+            chart_style(fig,390),
             use_container_width=True
         )
 
     heading(
         "Performance per Speaker",
-        "Pilih konfigurasi DTW-kNN."
+        "Pilih konfigurasi DTW-kNN untuk melihat performa setiap speaker."
     )
 
     selected = st.selectbox(
@@ -932,31 +720,26 @@ elif page == "Performa Model":
         x="Speaker",
         y=selected,
         color=selected,
-        color_continuous_scale=[
-            "#34506b",
-            PURPLE
-        ],
+        color_continuous_scale=["#34506b",PURPLE],
         text_auto=".1%"
     )
 
     fig.update_yaxes(
-        range=[0, 1],
+        range=[0,1],
         tickformat=".0%"
     )
 
     st.plotly_chart(
-        chart_style(fig, 330),
+        chart_style(fig,330),
         use_container_width=True
     )
 
-    with st.expander(
-        "Lihat tabel hasil model"
-    ):
+    with st.expander("Lihat tabel hasil model"):
         st.dataframe(
             model_df.style.format({
-                "Accuracy": "{:.2%}",
-                "Macro F1": "{:.2%}",
-                "Rata-rata": "{:.2%}"
+                "Accuracy":"{:.2%}",
+                "Macro F1":"{:.2%}",
+                "Rata-rata":"{:.2%}"
             }),
             use_container_width=True
         )
@@ -971,20 +754,17 @@ elif page == "Performa Model":
         x="Speaker",
         y="Accuracy",
         color="Accuracy",
-        color_continuous_scale=[
-            "#34445f",
-            BLUE
-        ],
+        color_continuous_scale=["#34445f",BLUE],
         text_auto=".1%"
     )
 
     fig.update_yaxes(
-        range=[0, 1],
+        range=[0,1],
         tickformat=".0%"
     )
 
     st.plotly_chart(
-        chart_style(fig, 320),
+        chart_style(fig,320),
         use_container_width=True
     )
 
@@ -1019,27 +799,23 @@ elif page == "Performa Model":
         color="Metrik",
         barmode="group",
         color_discrete_sequence=[
-            TEAL,
-            BLUE,
-            PURPLE
+            TEAL,BLUE,PURPLE
         ],
         text_auto=".2f"
     )
 
-    fig.update_yaxes(
-        range=[0, 1]
-    )
+    fig.update_yaxes(range=[0,1])
 
     st.plotly_chart(
-        chart_style(fig, 350),
+        chart_style(fig,350),
         use_container_width=True
     )
 
     st.dataframe(
         cls.style.format({
-            "Precision": "{:.4f}",
-            "Recall": "{:.4f}",
-            "F1-score": "{:.4f}"
+            "Precision":"{:.4f}",
+            "Recall":"{:.4f}",
+            "F1-score":"{:.4f}"
         }),
         use_container_width=True
     )
@@ -1055,9 +831,9 @@ elif page == "Performa Model":
         hide_index=True
     )
 
-# =====================================================
+# =========================================================
 # PAGE 3 — VOICE CHARACTERISTICS
-# =====================================================
+# =========================================================
 
 elif page == "Karakteristik Suara":
 
@@ -1066,7 +842,7 @@ elif page == "Karakteristik Suara":
         "Analisis karakteristik pitch, intonasi, dan durasi."
     )
 
-    c1, c2, c3 = st.columns(3)
+    c1,c2,c3 = st.columns(3)
 
     with c1:
         metric_card(
@@ -1091,19 +867,20 @@ elif page == "Karakteristik Suara":
 
     st.write("")
 
-    tab1, tab2, tab3 = st.tabs([
+    tab1,tab2,tab3 = st.tabs([
         "Pitch · YIN vs PYIN",
         "Intonasi",
         "Durasi"
     ])
 
     with tab1:
+
         heading(
             "Pitch Estimation",
             "Perbandingan hasil estimasi pitch."
         )
 
-        p1, p2, p3 = st.columns(3)
+        p1,p2,p3 = st.columns(3)
 
         with p1:
             metric_card(
@@ -1126,56 +903,46 @@ elif page == "Karakteristik Suara":
                 "Frame yang dibandingkan"
             )
 
-        st.markdown(
-            """
-            <div class="insight">
-                PYIN digunakan sebagai acuan analisis
-                selanjutnya karena menyediakan keputusan
-                voiced/unvoiced dan dinilai lebih stabil
-                pada contoh kontur.
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-        st.info(
-            "Grafik pitch per digit membutuhkan "
-            "tabel hasil analisis pitch dari Colab."
-        )
+        st.markdown("""
+        <div class="insight">
+        PYIN digunakan sebagai acuan analisis selanjutnya
+        karena menyediakan keputusan voiced/unvoiced dan
+        memberikan estimasi kontur pitch yang lebih stabil
+        pada data yang dianalisis.
+        </div>
+        """, unsafe_allow_html=True)
 
     with tab2:
+
         heading(
             "Intonation Analysis",
             "Perubahan pitch dari awal hingga akhir ucapan."
         )
 
-        st.markdown(
-            """
-            <div class="insight">
-                Mayoritas ucapan mengalami penurunan pitch.
-                Perbedaan intonasi antar digit signifikan
-                secara statistik, tetapi ukuran efeknya kecil
-                (η² = 0,026).
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        st.markdown("""
+        <div class="insight">
+        Mayoritas ucapan mengalami penurunan pitch.
+        Perbedaan intonasi antar digit signifikan secara statistik,
+        tetapi ukuran efeknya relatif kecil (η² = 0,026).
+        </div>
+        """, unsafe_allow_html=True)
 
         st.write("")
 
         st.markdown("""
         - Digit 2 dan 3 menunjukkan penurunan median paling curam.
-        - Digit 6 cenderung datar.
+        - Digit 6 cenderung memiliki perubahan pitch yang lebih datar.
         - Digit 9 memiliki proporsi intonasi naik yang relatif tinggi.
         """)
 
     with tab3:
+
         heading(
             "Speech Duration",
             "Durasi ucapan setelah silence trimming."
         )
 
-        d1, d2, d3 = st.columns(3)
+        d1,d2,d3 = st.columns(3)
 
         with d1:
             metric_card(
@@ -1198,217 +965,321 @@ elif page == "Karakteristik Suara":
                 "Rata-rata 0,371 detik"
             )
 
-        st.markdown(
-            """
-            <div class="insight">
-                Pengaruh speaker terhadap durasi
-                (η² = 0,258) lebih kuat dibanding
-                pengaruh digit (η² = 0,123).
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
+        st.markdown("""
+        <div class="insight">
+        Pengaruh speaker terhadap durasi
+        (η² = 0,258) lebih kuat dibanding
+        pengaruh digit (η² = 0,123).
+        </div>
+        """, unsafe_allow_html=True)
 
-# =====================================================
-# PAGE 4 — DATA EXPLORER
-# =====================================================
+# =========================================================
+# PAGE 4 — AUDIO EXPLORER
+# =========================================================
 
-elif page == "Eksplorasi Data":
+elif page == "Eksplorasi Audio":
 
     heading(
-        "Explore Your Audio Results",
-        "Eksplorasi data hasil analisis dari Google Colab."
+        "Explore Your Audio",
+        "Eksplorasi langsung file audio dari Free Spoken Digit Dataset."
     )
 
-    st.markdown(
-        """
+    if len(audio_files) == 0:
+
+        st.markdown("""
         <div class="panel">
-            <b>📂 Upload hasil analisis CSV</b><br>
-            <span style="color:#91a2bb;">
-                Unggah file CSV yang diekspor dari Google Colab
-                untuk melihat hasil analisis per rekaman.
-            </span>
+        <b>🎙️ Belum ada audio yang dimuat</b><br><br>
+        Upload satu file <b>.wav</b> atau file <b>.zip</b>
+        yang berisi dataset audio melalui sidebar.
+        <br><br>
+        Untuk FSDD, kamu dapat langsung mengunggah ZIP dataset
+        tanpa mengubah file audio menjadi CSV.
         </div>
-        """,
-        unsafe_allow_html=True
-    )
+        """, unsafe_allow_html=True)
 
-    st.code(
-        'res.to_csv("hasil_analisis_suara.csv", index=False)',
-        language="python"
-    )
-
-    if data is None:
-
-        st.warning(
-            "Belum ada CSV yang diunggah. "
-            "Silakan upload hasil analisis dari Colab "
-            "melalui sidebar."
+        st.info(
+            "Tips: jika menggunakan seluruh FSDD, upload folder "
+            "recordings dalam bentuk ZIP."
         )
 
     else:
 
-        st.success(
-            f"Berhasil memuat {len(data):,} baris."
+        metadata = []
+
+        for filename in audio_files.keys():
+
+            digit, speaker, recording = parse_filename(filename)
+
+            metadata.append({
+                "File": filename,
+                "Digit": digit,
+                "Speaker": speaker,
+                "Recording": recording
+            })
+
+        audio_df = pd.DataFrame(metadata)
+
+        heading(
+            "Dataset Loaded",
+            "Metadata dibaca otomatis dari nama file audio."
         )
 
-        cols = data.columns.tolist()
+        c1,c2,c3,c4 = st.columns(4)
 
-        digit_col = (
-            "digit"
-            if "digit" in cols
-            else None
-        )
-
-        speaker_col = (
-            "speaker"
-            if "speaker" in cols
-            else None
-        )
-
-        f1, f2, f3 = st.columns(3)
-
-        digit_filter = None
-        speaker_filter = None
-
-        if digit_col:
-
-            digits = sorted(
-                data[digit_col]
-                .dropna()
-                .unique()
-                .tolist()
+        with c1:
+            metric_card(
+                "Audio",
+                f"{len(audio_df):,}",
+                "File WAV berhasil dibaca"
             )
 
-            with f1:
-
-                digit_filter = st.multiselect(
-                    "Filter Digit",
-                    digits,
-                    default=digits
-                )
-
-        if speaker_col:
-
-            speakers = sorted(
-                data[speaker_col]
-                .dropna()
-                .unique()
-                .tolist()
+        with c2:
+            metric_card(
+                "Digit",
+                str(audio_df["Digit"].nunique()),
+                "Kelas terdeteksi"
             )
 
-            with f2:
+        with c3:
+            metric_card(
+                "Speaker",
+                str(audio_df["Speaker"].nunique()),
+                "Speaker terdeteksi"
+            )
 
-                speaker_filter = st.multiselect(
-                    "Filter Speaker",
-                    speakers,
-                    default=speakers
-                )
+        with c4:
+            metric_card(
+                "Format",
+                "WAV",
+                "Audio mono"
+            )
 
-        filtered = data.copy()
+        st.write("")
 
-        if (
-            digit_col
-            and digit_filter is not None
-        ):
-            filtered = filtered[
-                filtered[digit_col].isin(
-                    digit_filter
-                )
-            ]
+        heading(
+            "Filter Audio",
+            "Gunakan filter untuk mempersempit audio yang ingin dianalisis."
+        )
 
-        if (
-            speaker_col
-            and speaker_filter is not None
-        ):
-            filtered = filtered[
-                filtered[speaker_col].isin(
-                    speaker_filter
-                )
-            ]
+        f1,f2,f3 = st.columns([1,1,1])
+
+        with f1:
+            digit_options = sorted(
+                audio_df["Digit"].dropna().unique().tolist()
+            )
+
+            selected_digits = st.multiselect(
+                "Pilih Digit",
+                digit_options,
+                default=digit_options
+            )
+
+        with f2:
+            speaker_options = sorted(
+                audio_df["Speaker"].dropna().unique().tolist()
+            )
+
+            selected_speakers = st.multiselect(
+                "Pilih Speaker",
+                speaker_options,
+                default=speaker_options
+            )
+
+        filtered_df = audio_df[
+            audio_df["Digit"].isin(selected_digits) &
+            audio_df["Speaker"].isin(selected_speakers)
+        ].copy()
 
         with f3:
-
             st.metric(
-                "Data Setelah Filter",
-                f"{len(filtered):,}"
+                "Audio Setelah Filter",
+                f"{len(filtered_df):,}"
             )
 
-        numeric = filtered.select_dtypes(
-            include=np.number
-        ).columns.tolist()
+        if len(filtered_df) == 0:
 
-        if numeric:
-
-            default_index = (
-                numeric.index("dur")
-                if "dur" in numeric
-                else 0
+            st.warning(
+                "Tidak ada audio yang sesuai dengan filter."
             )
 
-            chosen = st.selectbox(
-                "Pilih Variabel Numerik",
-                numeric,
-                index=default_index
+        else:
+
+            heading(
+                "Audio Explorer",
+                "Pilih satu rekaman untuk melihat sinyal dan karakteristik audionya."
             )
 
-            if digit_col:
+            selected_file = st.selectbox(
+                "Pilih Audio",
+                filtered_df["File"].tolist()
+            )
 
-                fig = px.box(
-                    filtered,
-                    x=digit_col,
-                    y=chosen,
-                    color=digit_col
+            selected_bytes = audio_files[selected_file]
+
+            digit, speaker, recording = parse_filename(
+                selected_file
+            )
+
+            y, sr, duration, pitch_median = calculate_audio_features(
+                selected_bytes
+            )
+
+            st.audio(
+                selected_bytes,
+                format="audio/wav"
+            )
+
+            st.write("")
+
+            c1,c2,c3,c4 = st.columns(4)
+
+            with c1:
+                metric_card(
+                    "Digit",
+                    str(digit),
+                    "Label dari nama file"
                 )
 
-            else:
+            with c2:
+                metric_card(
+                    "Speaker",
+                    speaker,
+                    "Speaker rekaman"
+                )
 
-                fig = px.histogram(
-                    filtered,
-                    x=chosen,
-                    nbins=35,
-                    color_discrete_sequence=[
-                        TEAL
+            with c3:
+                metric_card(
+                    "Durasi",
+                    f"{duration:.3f} s",
+                    "Setelah audio loading"
+                )
+
+            with c4:
+
+                if np.isnan(pitch_median):
+                    pitch_text = "N/A"
+                else:
+                    pitch_text = f"{pitch_median:.1f} Hz"
+
+                metric_card(
+                    "Median Pitch",
+                    pitch_text,
+                    "Estimasi YIN"
+                )
+
+            st.write("")
+
+            tab1,tab2,tab3 = st.tabs([
+                "Waveform",
+                "MFCC",
+                "Audio Information"
+            ])
+
+            with tab1:
+
+                heading(
+                    "Waveform",
+                    "Representasi amplitudo terhadap waktu."
+                )
+
+                fig = create_waveform(
+                    y,
+                    sr
+                )
+
+                st.pyplot(
+                    fig,
+                    use_container_width=True
+                )
+
+                plt.close(fig)
+
+            with tab2:
+
+                heading(
+                    "MFCC",
+                    "Mel-Frequency Cepstral Coefficients untuk merepresentasikan karakteristik spektral suara."
+                )
+
+                fig = create_mfcc(
+                    y,
+                    sr
+                )
+
+                st.pyplot(
+                    fig,
+                    use_container_width=True
+                )
+
+                plt.close(fig)
+
+            with tab3:
+
+                info_df = pd.DataFrame({
+                    "Informasi":[
+                        "Nama File",
+                        "Digit",
+                        "Speaker",
+                        "Nomor Rekaman",
+                        "Sampling Rate",
+                        "Durasi",
+                        "Median Pitch"
+                    ],
+                    "Nilai":[
+                        selected_file,
+                        digit,
+                        speaker,
+                        recording,
+                        f"{sr} Hz",
+                        f"{duration:.3f} detik",
+                        (
+                            "N/A"
+                            if np.isnan(pitch_median)
+                            else f"{pitch_median:.2f} Hz"
+                        )
                     ]
+                })
+
+                st.dataframe(
+                    info_df,
+                    use_container_width=True,
+                    hide_index=True
                 )
 
-            st.plotly_chart(
-                chart_style(fig, 370),
-                use_container_width=True
+            st.write("")
+
+            heading(
+                "Dataset Preview",
+                "Metadata audio yang sedang dimuat."
             )
 
-        st.markdown(
-            "### Preview Data"
-        )
+            st.dataframe(
+                filtered_df.head(500),
+                use_container_width=True,
+                hide_index=True
+            )
 
-        st.dataframe(
-            filtered.head(500),
-            use_container_width=True,
-            hide_index=True
-        )
-
-        st.download_button(
-            "⬇️ Unduh Data Hasil Filter",
-            filtered.to_csv(
+            csv_export = filtered_df.to_csv(
                 index=False
-            ).encode("utf-8"),
-            file_name="hasil_filter_suara.csv",
-            mime="text/csv"
-        )
+            ).encode("utf-8")
 
-# =====================================================
+            st.download_button(
+                "⬇️ Export Metadata Filter",
+                csv_export,
+                file_name="metadata_audio_filtered.csv",
+                mime="text/csv"
+            )
+
+# =========================================================
 # FOOTER
-# =====================================================
+# =========================================================
 
 st.markdown("---")
 
-st.markdown(
-    """
-    <div class="footer">
-        SONICLAB · Speech Recognition & Audio Analytics
-        <br>
-        Built with Streamlit
-    </div>
-    """,
-    unsafe_allow_html=True
-)
+st.markdown("""
+<div style='text-align:center;color:#72839d;font-size:12px'>
+SONICLAB · Speech Recognition & Audio Analytics
+<br>
+Built with Streamlit
+</div>
+""", unsafe_allow_html=True)
