@@ -28,11 +28,6 @@ html, body, [class*="css"] {
     color: #eef2ff;
 }
 
-[data-testid="stSidebar"] {
-    background: #0d1424;
-    border-right: 1px solid #202b43;
-}
-
 [data-testid="stHeader"] {
     background: rgba(8, 13, 25, 0.9);
 }
@@ -43,10 +38,75 @@ html, body, [class*="css"] {
     max-width: 1450px;
 }
 
+/* =====================================================
+   SIDEBAR
+   ===================================================== */
+
+[data-testid="stSidebar"] {
+    background: #0d1424;
+    border-right: 1px solid #202b43;
+}
+
+[data-testid="stSidebar"] * {
+    color: #dbe5f5;
+}
+
+[data-testid="stSidebar"] .stMarkdown {
+    color: #dbe5f5;
+}
+
+[data-testid="stSidebar"] label {
+    color: #dbe5f5 !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
+    color: #91a2bb !important;
+}
+
+[data-testid="stSidebar"] hr {
+    border-color: #27364f;
+}
+
+[data-testid="stSidebar"] [data-testid="stFileUploader"] {
+    background: #111b2d;
+    border: 1px solid #2b4056;
+    border-radius: 12px;
+    padding: 10px;
+}
+
+[data-testid="stSidebar"] [data-testid="stFileUploader"] section {
+    background: transparent;
+    border: none;
+}
+
+[data-testid="stSidebar"] [data-testid="stFileUploader"] button {
+    color: #f4f7ff !important;
+    background: #1a3040;
+    border: 1px solid #3a536d;
+    border-radius: 8px;
+}
+
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+    color: #dbe5f5 !important;
+}
+
+/* =====================================================
+   HERO
+   ===================================================== */
+
 .hero {
     background:
-        radial-gradient(circle at 85% 20%, rgba(48,211,180,.22), transparent 28%),
-        linear-gradient(120deg, #17233c 0%, #101a2e 55%, #132b36 100%);
+        radial-gradient(
+            circle at 85% 20%,
+            rgba(48,211,180,.22),
+            transparent 28%
+        ),
+        linear-gradient(
+            120deg,
+            #17233c 0%,
+            #101a2e 55%,
+            #132b36 100%
+        );
     border: 1px solid #2b4056;
     border-radius: 24px;
     padding: 30px 34px;
@@ -76,6 +136,10 @@ html, body, [class*="css"] {
     line-height: 1.7;
 }
 
+/* =====================================================
+   SECTION
+   ===================================================== */
+
 .section-title {
     font-family: 'Space Grotesk';
     font-size: 23px;
@@ -90,8 +154,16 @@ html, body, [class*="css"] {
     margin-bottom: 16px;
 }
 
+/* =====================================================
+   METRIC
+   ===================================================== */
+
 .metric {
-    background: linear-gradient(145deg, #141f33, #101827);
+    background: linear-gradient(
+        145deg,
+        #141f33,
+        #101827
+    );
     border: 1px solid #27364f;
     border-radius: 17px;
     padding: 17px 19px;
@@ -118,12 +190,20 @@ html, body, [class*="css"] {
     font-size: 11px;
 }
 
+/* =====================================================
+   PANEL
+   ===================================================== */
+
 .panel {
     background: #101929;
     border: 1px solid #24334b;
     border-radius: 18px;
     padding: 18px 20px;
 }
+
+/* =====================================================
+   INSIGHT
+   ===================================================== */
 
 .insight {
     background: linear-gradient(
@@ -143,6 +223,10 @@ html, body, [class*="css"] {
     font-size: 12px;
 }
 
+/* =====================================================
+   TABS
+   ===================================================== */
+
 .stTabs [data-baseweb="tab-list"] {
     gap: 8px;
 }
@@ -159,11 +243,60 @@ html, body, [class*="css"] {
     color: #68e2c4;
 }
 
+/* =====================================================
+   STREAMLIT METRIC
+   ===================================================== */
+
 div[data-testid="stMetric"] {
     background: #101929;
     border: 1px solid #27364f;
     border-radius: 15px;
     padding: 12px;
+}
+
+/* =====================================================
+   DATAFRAME
+   ===================================================== */
+
+[data-testid="stDataFrame"] {
+    border: 1px solid #27364f;
+    border-radius: 12px;
+}
+
+/* =====================================================
+   BUTTON
+   ===================================================== */
+
+.stDownloadButton button {
+    background: #1a3040;
+    color: #eaf7f4;
+    border: 1px solid #3a536d;
+    border-radius: 10px;
+}
+
+.stDownloadButton button:hover {
+    background: #234456;
+    border-color: #58d9bd;
+}
+
+/* =====================================================
+   SELECTBOX & MULTISELECT
+   ===================================================== */
+
+div[data-baseweb="select"] > div {
+    background: #111b2d;
+    border-color: #2b4056;
+}
+
+/* =====================================================
+   FOOTER
+   ===================================================== */
+
+.footer {
+    text-align: center;
+    color: #72839d;
+    font-size: 12px;
+    padding: 10px 0 0;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -175,10 +308,22 @@ div[data-testid="stMetric"] {
 PLOT = dict(
     paper_bgcolor="rgba(0,0,0,0)",
     plot_bgcolor="rgba(0,0,0,0)",
-    font=dict(color="#dbe5f5", family="DM Sans"),
-    margin=dict(l=20, r=20, t=45, b=20),
-    xaxis=dict(gridcolor="#26344b"),
-    yaxis=dict(gridcolor="#26344b")
+    font=dict(
+        color="#dbe5f5",
+        family="DM Sans"
+    ),
+    margin=dict(
+        l=20,
+        r=20,
+        t=45,
+        b=20
+    ),
+    xaxis=dict(
+        gridcolor="#26344b"
+    ),
+    yaxis=dict(
+        gridcolor="#26344b"
+    )
 )
 
 TEAL = "#58d9bd"
@@ -195,9 +340,15 @@ model_df = pd.DataFrame([
     ["DTW + 3NN", 0.789667, 0.781894],
     ["DTW + 5NN", 0.804000, 0.794890],
     ["SVM RBF", 0.686333, 0.673789]
-], columns=["Metode", "Accuracy", "Macro F1"])
+], columns=[
+    "Metode",
+    "Accuracy",
+    "Macro F1"
+])
 
-model_df["Rata-rata"] = model_df[["Accuracy", "Macro F1"]].mean(axis=1)
+model_df["Rata-rata"] = model_df[
+    ["Accuracy", "Macro F1"]
+].mean(axis=1)
 
 # =====================================================
 # SVM CLASSIFICATION REPORT
@@ -226,15 +377,28 @@ svm_class = pd.DataFrame({
 
 speaker_svm = pd.DataFrame({
     "Speaker": [
-        "George", "Jackson", "Lucas",
-        "Nicolas", "Theo", "Yweweler"
+        "George",
+        "Jackson",
+        "Lucas",
+        "Nicolas",
+        "Theo",
+        "Yweweler"
     ],
     "Accuracy": [
-        .436, .766, .674, .588, .884, .770
+        .436,
+        .766,
+        .674,
+        .588,
+        .884,
+        .770
     ],
     "Macro F1": [
-        .387996, .758197, .673256,
-        .582195, .884632, .756458
+        .387996,
+        .758197,
+        .673256,
+        .582195,
+        .884632,
+        .756458
     ]
 })
 
@@ -244,17 +408,36 @@ speaker_svm = pd.DataFrame({
 
 speaker_dtw = pd.DataFrame({
     "Speaker": [
-        "George", "Jackson", "Lucas",
-        "Nicolas", "Theo", "Yweweler"
+        "George",
+        "Jackson",
+        "Lucas",
+        "Nicolas",
+        "Theo",
+        "Yweweler"
     ],
     "DTW + 1NN": [
-        .536, .830, .506, .414, .840, .720
+        .536,
+        .830,
+        .506,
+        .414,
+        .840,
+        .720
     ],
     "DTW + 3NN": [
-        .654, .870, .912, .564, .888, .850
+        .654,
+        .870,
+        .912,
+        .564,
+        .888,
+        .850
     ],
     "DTW + 5NN": [
-        .622, .870, .940, .634, .922, .836
+        .622,
+        .870,
+        .940,
+        .634,
+        .922,
+        .836
     ]
 })
 
@@ -278,32 +461,6 @@ confusions = pd.DataFrame([
     "Diprediksi sebagai",
     "Jumlah"
 ])
-
-# =====================================================
-# SIDEBAR NAVIGATION
-# =====================================================
-
-st.sidebar.markdown("## 🎙️ SONICLAB")
-st.sidebar.caption("Speech Analytics Dashboard")
-
-page = st.sidebar.radio(
-    "NAVIGASI",
-    [
-        "Overview",
-        "Performa Model",
-        "Karakteristik Suara",
-        "Eksplorasi Data"
-    ]
-)
-
-st.sidebar.divider()
-
-st.sidebar.markdown("**Dataset**")
-st.sidebar.markdown("Free Spoken Digit Dataset")
-st.sidebar.markdown("3.000 audio · 10 digit · 6 speaker")
-
-st.sidebar.divider()
-st.sidebar.caption("Google Colab — ADS W11 Speech")
 
 # =====================================================
 # HELPER FUNCTIONS
@@ -333,25 +490,111 @@ def heading(title, subtitle):
 
 
 def chart_style(fig, height=350):
-    fig.update_layout(**PLOT, height=height)
+    fig.update_layout(
+        **PLOT,
+        height=height
+    )
     return fig
+
+# =====================================================
+# SIDEBAR
+# =====================================================
+
+st.sidebar.markdown(
+    """
+    <div style="
+        font-family:'Space Grotesk';
+        font-size:24px;
+        font-weight:700;
+        color:#f4f7ff;
+        margin-bottom:2px;
+    ">
+        🎙️ SONICLAB
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+st.sidebar.caption(
+    "Speech Analytics Dashboard"
+)
+
+st.sidebar.markdown("### 🧭 Navigasi")
+
+page = st.sidebar.radio(
+    "Pilih halaman",
+    [
+        "Overview",
+        "Performa Model",
+        "Karakteristik Suara",
+        "Eksplorasi Data"
+    ],
+    label_visibility="collapsed"
+)
+
+st.sidebar.divider()
+
+st.sidebar.markdown("### 📊 Dataset")
+
+st.sidebar.markdown(
+    """
+    <div style="
+        background:#111b2d;
+        border:1px solid #27364f;
+        border-radius:12px;
+        padding:13px;
+        margin:8px 0 16px 0;
+    ">
+        <div style="
+            color:#f4f7ff;
+            font-weight:600;
+            font-size:13px;
+        ">
+            Free Spoken Digit Dataset
+        </div>
+        <div style="
+            color:#91a2bb;
+            font-size:12px;
+            margin-top:5px;
+        ">
+            3.000 audio · 10 digit · 6 speaker
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+st.sidebar.markdown("### 📂 Data Explorer")
+
+st.sidebar.caption(
+    "Upload hasil analisis dari Google Colab."
+)
+
+uploaded = st.sidebar.file_uploader(
+    "Pilih file CSV",
+    type=["csv"]
+)
+
+st.sidebar.divider()
+
+st.sidebar.caption(
+    "Google Colab — ADS W11 Speech"
+)
 
 # =====================================================
 # OPTIONAL CSV UPLOAD
 # =====================================================
-
-uploaded = st.sidebar.file_uploader(
-    "Upload hasil analisis CSV",
-    type=["csv"]
-)
 
 data = None
 
 if uploaded is not None:
     try:
         data = pd.read_csv(uploaded)
+        st.sidebar.success("CSV berhasil dimuat.")
     except Exception as e:
-        st.sidebar.error(f"CSV error: {e}")
+        st.sidebar.error(
+            f"CSV error: {e}"
+        )
 
 # =====================================================
 # HEADER
@@ -431,7 +674,10 @@ if page == "Overview":
 
         mlong = model_df.melt(
             id_vars="Metode",
-            value_vars=["Accuracy", "Macro F1"],
+            value_vars=[
+                "Accuracy",
+                "Macro F1"
+            ],
             var_name="Metrik",
             value_name="Skor"
         )
@@ -442,7 +688,10 @@ if page == "Overview":
             y="Skor",
             color="Metrik",
             barmode="group",
-            color_discrete_sequence=[TEAL, BLUE],
+            color_discrete_sequence=[
+                TEAL,
+                BLUE
+            ],
             text_auto=".1%"
         )
 
@@ -469,7 +718,9 @@ if page == "Overview":
                 labels=["Digit 0–9"],
                 values=[3000],
                 hole=.72,
-                marker=dict(colors=[TEAL]),
+                marker=dict(
+                    colors=[TEAL]
+                ),
                 textinfo="none",
                 showlegend=False
             )
@@ -480,7 +731,10 @@ if page == "Overview":
             x=.5,
             y=.5,
             showarrow=False,
-            font=dict(size=22, color="#f5f8ff")
+            font=dict(
+                size=22,
+                color="#f5f8ff"
+            )
         )
 
         st.plotly_chart(
@@ -589,7 +843,10 @@ elif page == "Performa Model":
 
         long = model_df.melt(
             id_vars="Metode",
-            value_vars=["Accuracy", "Macro F1"],
+            value_vars=[
+                "Accuracy",
+                "Macro F1"
+            ],
             var_name="Metrik",
             value_name="Skor"
         )
@@ -600,7 +857,10 @@ elif page == "Performa Model":
             y="Skor",
             color="Metrik",
             barmode="group",
-            color_discrete_sequence=[TEAL, BLUE],
+            color_discrete_sequence=[
+                TEAL,
+                BLUE
+            ],
             text_auto=".1%"
         )
 
@@ -632,7 +892,10 @@ elif page == "Performa Model":
             orientation="h",
             text="Rata-rata",
             color="Rata-rata",
-            color_continuous_scale=["#34506b", TEAL]
+            color_continuous_scale=[
+                "#34506b",
+                TEAL
+            ]
         )
 
         fig.update_xaxes(
@@ -669,7 +932,10 @@ elif page == "Performa Model":
         x="Speaker",
         y=selected,
         color=selected,
-        color_continuous_scale=["#34506b", PURPLE],
+        color_continuous_scale=[
+            "#34506b",
+            PURPLE
+        ],
         text_auto=".1%"
     )
 
@@ -683,7 +949,9 @@ elif page == "Performa Model":
         use_container_width=True
     )
 
-    with st.expander("Lihat tabel hasil model"):
+    with st.expander(
+        "Lihat tabel hasil model"
+    ):
         st.dataframe(
             model_df.style.format({
                 "Accuracy": "{:.2%}",
@@ -703,7 +971,10 @@ elif page == "Performa Model":
         x="Speaker",
         y="Accuracy",
         color="Accuracy",
-        color_continuous_scale=["#34445f", BLUE],
+        color_continuous_scale=[
+            "#34445f",
+            BLUE
+        ],
         text_auto=".1%"
     )
 
@@ -748,12 +1019,16 @@ elif page == "Performa Model":
         color="Metrik",
         barmode="group",
         color_discrete_sequence=[
-            TEAL, BLUE, PURPLE
+            TEAL,
+            BLUE,
+            PURPLE
         ],
         text_auto=".2f"
     )
 
-    fig.update_yaxes(range=[0, 1])
+    fig.update_yaxes(
+        range=[0, 1]
+    )
 
     st.plotly_chart(
         chart_style(fig, 350),
@@ -948,9 +1223,11 @@ elif page == "Eksplorasi Data":
     st.markdown(
         """
         <div class="panel">
-            <b>Upload hasil analisis CSV</b><br>
-            Unggah file CSV yang diekspor dari Google Colab
-            untuk melihat hasil per rekaman.
+            <b>📂 Upload hasil analisis CSV</b><br>
+            <span style="color:#91a2bb;">
+                Unggah file CSV yang diekspor dari Google Colab
+                untuk melihat hasil analisis per rekaman.
+            </span>
         </div>
         """,
         unsafe_allow_html=True
@@ -962,6 +1239,7 @@ elif page == "Eksplorasi Data":
     )
 
     if data is None:
+
         st.warning(
             "Belum ada CSV yang diunggah. "
             "Silakan upload hasil analisis dari Colab "
@@ -969,6 +1247,7 @@ elif page == "Eksplorasi Data":
         )
 
     else:
+
         st.success(
             f"Berhasil memuat {len(data):,} baris."
         )
@@ -976,11 +1255,15 @@ elif page == "Eksplorasi Data":
         cols = data.columns.tolist()
 
         digit_col = (
-            "digit" if "digit" in cols else None
+            "digit"
+            if "digit" in cols
+            else None
         )
 
         speaker_col = (
-            "speaker" if "speaker" in cols else None
+            "speaker"
+            if "speaker" in cols
+            else None
         )
 
         f1, f2, f3 = st.columns(3)
@@ -989,6 +1272,7 @@ elif page == "Eksplorasi Data":
         speaker_filter = None
 
         if digit_col:
+
             digits = sorted(
                 data[digit_col]
                 .dropna()
@@ -997,6 +1281,7 @@ elif page == "Eksplorasi Data":
             )
 
             with f1:
+
                 digit_filter = st.multiselect(
                     "Filter Digit",
                     digits,
@@ -1004,6 +1289,7 @@ elif page == "Eksplorasi Data":
                 )
 
         if speaker_col:
+
             speakers = sorted(
                 data[speaker_col]
                 .dropna()
@@ -1012,6 +1298,7 @@ elif page == "Eksplorasi Data":
             )
 
             with f2:
+
                 speaker_filter = st.multiselect(
                     "Filter Speaker",
                     speakers,
@@ -1020,17 +1307,28 @@ elif page == "Eksplorasi Data":
 
         filtered = data.copy()
 
-        if digit_col and digit_filter is not None:
+        if (
+            digit_col
+            and digit_filter is not None
+        ):
             filtered = filtered[
-                filtered[digit_col].isin(digit_filter)
+                filtered[digit_col].isin(
+                    digit_filter
+                )
             ]
 
-        if speaker_col and speaker_filter is not None:
+        if (
+            speaker_col
+            and speaker_filter is not None
+        ):
             filtered = filtered[
-                filtered[speaker_col].isin(speaker_filter)
+                filtered[speaker_col].isin(
+                    speaker_filter
+                )
             ]
 
         with f3:
+
             st.metric(
                 "Data Setelah Filter",
                 f"{len(filtered):,}"
@@ -1041,6 +1339,7 @@ elif page == "Eksplorasi Data":
         ).columns.tolist()
 
         if numeric:
+
             default_index = (
                 numeric.index("dur")
                 if "dur" in numeric
@@ -1054,24 +1353,33 @@ elif page == "Eksplorasi Data":
             )
 
             if digit_col:
+
                 fig = px.box(
                     filtered,
                     x=digit_col,
                     y=chosen,
                     color=digit_col
                 )
+
             else:
+
                 fig = px.histogram(
                     filtered,
                     x=chosen,
                     nbins=35,
-                    color_discrete_sequence=[TEAL]
+                    color_discrete_sequence=[
+                        TEAL
+                    ]
                 )
 
             st.plotly_chart(
                 chart_style(fig, 370),
                 use_container_width=True
             )
+
+        st.markdown(
+            "### Preview Data"
+        )
 
         st.dataframe(
             filtered.head(500),
@@ -1081,7 +1389,9 @@ elif page == "Eksplorasi Data":
 
         st.download_button(
             "⬇️ Unduh Data Hasil Filter",
-            filtered.to_csv(index=False).encode("utf-8"),
+            filtered.to_csv(
+                index=False
+            ).encode("utf-8"),
             file_name="hasil_filter_suara.csv",
             mime="text/csv"
         )
@@ -1094,7 +1404,7 @@ st.markdown("---")
 
 st.markdown(
     """
-    <div style="text-align:center;color:#72839d;font-size:12px">
+    <div class="footer">
         SONICLAB · Speech Recognition & Audio Analytics
         <br>
         Built with Streamlit
